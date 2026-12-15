@@ -42,6 +42,9 @@ export type Project = {
   readonly kind: ProjectKind;
   readonly workflow: ProjectWorkflow;
   readonly createdAt: string;
+  // s26. 옛 서버 응답에는 없을 수 있다. 없으면 서버 기본값(켬)으로 본다.
+  readonly prMergeCompletes?: boolean;
+  readonly prReviewMoves?: boolean;
 };
 export type ProjectDetail = Project & {
   readonly members: readonly {
