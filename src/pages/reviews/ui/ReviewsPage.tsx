@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   inboxQueries,
   PullRequestRow,
+  snoozedLabel,
   type ReviewPullRequest,
   type ReviewQueue,
 } from "@/entities/inbox";
@@ -50,7 +51,8 @@ const empties: Readonly<
 > = {
   requested: {
     title: "리뷰할 PR이 없어요",
-    description: "업무에 연결된 PR에서 나에게 리뷰를 요청하면 여기에 보여요.",
+    description:
+      "내가 볼 수 있는 프로젝트의 저장소에서 나에게 리뷰를 요청하면 여기에 보여요.",
   },
   mine: {
     title: "챙길 내 PR이 없어요",
@@ -60,7 +62,7 @@ const empties: Readonly<
   team: {
     title: "리뷰를 기다리는 PR이 없어요",
     description:
-      "업무에 연결된 PR에 리뷰 요청이 걸리면 오래 기다린 것부터 보여요.",
+      "프로젝트에 연결된 저장소의 PR에 리뷰 요청이 걸리면 오래 기다린 것부터 보여요.",
   },
 };
 
@@ -86,9 +88,10 @@ function ReviewsContent() {
     }),
   );
   // 내 PR 은 인박스 '내 PR' 섹션과 같다(CI 실패, 변경 요청, 리뷰 대기인 것). 따로 된 목록 API 는 없다.
+  // 미룬 PR 도 빠뜨리지 않게 미룬 항목을 싣는 조회를 쓰고, 미룬 표시를 단다.
   const mine = useKeptQuery(
     useQuery({
-      ...inboxQueries.inbox(),
+      ...inboxQueries.inbox(true),
       enabled: tab === "mine",
       select: (inbox) =>
         inbox.sections
@@ -209,6 +212,14 @@ function ReviewsContent() {
                       reasons={item.reasons}
                       at={item.at}
                       now={now}
+                      snoozed={!!item.snoozedUntil}
+                      extra={
+                        item.snoozedUntil && (
+                          <span className="tabular-nums">
+                            {snoozedLabel(item.snoozedUntil)}
+                          </span>
+                        )
+                      }
                     />
                   ),
               )}
