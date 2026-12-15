@@ -88,6 +88,7 @@ export const taskQueries = {
 const taskListKeys: readonly QueryKey[] = [
   ["projects"],
   ["home"],
+  ["inbox"],
   ["me", "github", "review-requests"],
   ["members"],
   ["settings-repositories"],

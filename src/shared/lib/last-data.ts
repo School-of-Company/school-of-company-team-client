@@ -53,3 +53,28 @@ export function useLastData<T>(query: QueryState<T>) {
     stale: keep && query.data !== undefined,
   };
 }
+
+/**
+ * `QueryState`에 넘길 조회. 데이터만 `useLastData` 규칙으로 바꾼다:
+ * 일시 장애면 60초까지 마지막 내용과 `StaleNotice`, 401·403·404 면 바로 비우고 오류 화면.
+ */
+export function useKeptQuery<T>(
+  query: QueryState<T> & {
+    readonly isPending: boolean;
+    readonly isFetching: boolean;
+    readonly isPlaceholderData: boolean;
+    readonly refetch: () => unknown;
+  },
+) {
+  const { data } = useLastData(query);
+  return {
+    data,
+    error: query.error,
+    isError: query.isError,
+    isPending: query.isPending,
+    isFetching: query.isFetching,
+    isPlaceholderData: query.isPlaceholderData,
+    dataUpdatedAt: query.dataUpdatedAt,
+    refetch: query.refetch,
+  };
+}

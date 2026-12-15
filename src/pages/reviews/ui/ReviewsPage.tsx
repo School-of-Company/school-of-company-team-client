@@ -13,7 +13,7 @@ import { projectQueries } from "@/entities/project";
 import { AuthGuard } from "@/features/auth";
 import { normalizeApiError } from "@/shared/api";
 import { routes } from "@/shared/config";
-import { settledData } from "@/shared/lib";
+import { settledData, useKeptQuery } from "@/shared/lib";
 import {
   ChipSelect,
   EmptyState,
@@ -80,23 +80,29 @@ function ReviewsContent() {
     const query = params.toString();
     return query ? `${pathname}?${query}` : pathname;
   };
-  const requested = useQuery({
-    ...inboxQueries.myReviews(),
-    enabled: tab === "requested",
-  });
+  const requested = useKeptQuery(
+    useQuery({
+      ...inboxQueries.myReviews(),
+      enabled: tab === "requested",
+    }),
+  );
   // 내 PR 은 인박스 '내 PR' 섹션과 같다(CI 실패, 변경 요청, 리뷰 대기인 것). 따로 된 목록 API 는 없다.
-  const mine = useQuery({
-    ...inboxQueries.inbox(),
-    enabled: tab === "mine",
-    select: (inbox) =>
-      inbox.sections
-        .filter((section) => section.kind === "MY_PULL_REQUESTS")
-        .flatMap((section) => section.items),
-  });
-  const team = useQuery({
-    ...inboxQueries.teamReviews(projectId),
-    enabled: tab === "team",
-  });
+  const mine = useKeptQuery(
+    useQuery({
+      ...inboxQueries.inbox(),
+      enabled: tab === "mine",
+      select: (inbox) =>
+        inbox.sections
+          .filter((section) => section.kind === "MY_PULL_REQUESTS")
+          .flatMap((section) => section.items),
+    }),
+  );
+  const team = useKeptQuery(
+    useQuery({
+      ...inboxQueries.teamReviews(projectId),
+      enabled: tab === "team",
+    }),
+  );
   const projects = useQuery({
     ...projectQueries.list(),
     enabled: tab === "team",

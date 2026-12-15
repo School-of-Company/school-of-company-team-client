@@ -64,7 +64,12 @@ export {
 } from "./theme";
 export { sidebarBootScript } from "./sidebar-preference";
 
-export { keepsLastData, useLastData, LAST_DATA_LIMIT } from "./last-data";
+export {
+  keepsLastData,
+  useKeptQuery,
+  useLastData,
+  LAST_DATA_LIMIT,
+} from "./last-data";
 export {
   HIDDEN_REPOSITORY,
   keepPreviousKey,

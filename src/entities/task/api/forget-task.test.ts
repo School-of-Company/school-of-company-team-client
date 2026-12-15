@@ -14,6 +14,7 @@ test("화면 밖 목록은 지우고, 화면에 있는 목록은 그 업무만 �
     ["tasks", "board", false, "x"],
     ["projects", "p1"],
     ["home"],
+    ["inbox", "me"],
     ["me", "github", "review-requests"],
     ["members"],
     ["projects", "p1", "github-repositories"],

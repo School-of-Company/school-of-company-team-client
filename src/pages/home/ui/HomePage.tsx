@@ -11,7 +11,7 @@ import {
   type BoardDetailComponent,
 } from "@/widgets/kanban-board";
 import { routes } from "@/shared/config";
-import { formatDate, settledData } from "@/shared/lib";
+import { formatDate, settledData, useKeptQuery } from "@/shared/lib";
 import {
   EmptyState,
   Icon,
@@ -50,7 +50,8 @@ function HomeContent({
   readonly user: User;
   readonly Detail?: BoardDetailComponent;
 }) {
-  const inbox = useQuery(inboxQueries.inbox());
+  // 일시 장애면 마지막 내용을 두고, 권한·존재 오류(4xx)면 바로 비운다(볼 수 없게 된 PR 이 남지 않게).
+  const inbox = useKeptQuery(useQuery(inboxQueries.inbox()));
   // 인박스에 없는 것만 아래에 둔다: 진행 중 스프린트, 인박스 밖 확인 필요 규칙(PM 프로젝트 범위 포함).
   const home = useQuery(homeQueries.mine());
   const [selected, setSelected] = useState<string | null>(null);
