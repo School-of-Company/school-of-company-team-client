@@ -51,6 +51,8 @@ export type TeamStats = {
       readonly carryOverRate: number | null;
     };
   };
+  /** s27 PR 지표. 서버가 아직 보내지 않으면 없다. */
+  readonly pullRequests?: PullRequestStats;
   /** 팀 통계만. 개인 통계는 null. 서버가 보내지 않으면 없다. */
   readonly projects?: readonly StatsProject[] | null;
 };
@@ -70,4 +72,19 @@ export type StatsProject = {
     readonly taskTotal?: number;
     readonly taskDone?: number;
   } | null;
+};
+
+export type DurationStats = {
+  readonly medianHours: number | null;
+  readonly p75Hours: number | null;
+  readonly sampleCount: number;
+};
+
+/** s27 2.5. 업무에 연결된 PR 만 센다. */
+export type PullRequestStats = {
+  readonly mergedPerWeek: readonly WeekCount[];
+  readonly mergedCount: number;
+  readonly openToMerge: DurationStats;
+  readonly timeToFirstReview: DurationStats;
+  readonly waitingForReview: number;
 };
