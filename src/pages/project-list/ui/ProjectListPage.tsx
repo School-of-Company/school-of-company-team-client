@@ -17,13 +17,12 @@ import { isHeadAdmin } from "@/entities/user";
 import { settledData } from "@/shared/lib";
 import {
   Badge,
+  ChipSelect,
   EmptyState,
-  Field,
   ListSkeleton,
   PageHeader,
   PageSkeleton,
   QueryState,
-  Select,
 } from "@/shared/ui";
 
 export function ProjectListPage() {
@@ -85,25 +84,19 @@ function ProjectListContent({ canCreate }: { readonly canCreate: boolean }) {
           )
         }
       />
-      <div className="flex items-end gap-3">
-        <div className="max-w-48 grow">
-          <Field id="project-stage-filter" label="단계">
-            <Select
-              id="project-stage-filter"
-              value={stage}
-              onChange={(event) =>
-                setStage(event.target.value as ProjectStage | "")
-              }
-            >
-              <option value="">전체</option>
-              {Object.entries(stageLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
+      <div className="page-toolbar">
+        <ChipSelect
+          label="단계"
+          value={stage}
+          options={[
+            { value: "", label: "모든 단계" },
+            ...Object.entries(stageLabels).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+          onChange={(value) => setStage(value as ProjectStage | "")}
+        />
       </div>
       <QueryState
         query={projects}
