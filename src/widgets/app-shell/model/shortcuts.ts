@@ -10,6 +10,8 @@ export const SEQUENCE_MS = 1000;
 
 type KeyLike = {
   readonly key: string;
+  /** 물리 키(KeyC 등). 한글 자판이면 key 가 "ㅊ"처럼 와서 이것으로 읽는다. */
+  readonly code?: string;
   readonly metaKey: boolean;
   readonly ctrlKey: boolean;
   readonly altKey: boolean;
@@ -77,7 +79,12 @@ export function resolveShortcut(
     isTypingTarget(event.target)
   )
     return none;
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  // 영문 글자가 아니면(한글 자판의 "ㅊ" 등) 물리 키 위치로 읽는다. "?"는 기호라 key 그대로 본다.
+  const key = /^[a-z]$/i.test(event.key)
+    ? event.key.toLowerCase()
+    : /^Key[A-Z]$/.test(event.code ?? "") && event.key !== "?"
+      ? event.code!.slice(3).toLowerCase()
+      : event.key;
   if (pendingG !== null && now - pendingG <= SEQUENCE_MS) {
     if (key === "i")
       return { action: { type: "go", href: routes.home }, pendingG: null };

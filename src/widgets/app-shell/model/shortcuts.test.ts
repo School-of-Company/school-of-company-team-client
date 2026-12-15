@@ -96,3 +96,36 @@ test("isTypingTarget 은 대상이 없으면 false", () => {
   assert.equal(isTypingTarget(null), false);
   assert.equal(isTypingTarget(element("BUTTON")), false);
 });
+
+test("한글 자판에서는 물리 키로 읽고, 조합 중이거나 입력 중이면 무시한다", () => {
+  const korean = (key: string, code: string, extra = {}) =>
+    press(key, undefined, { code, ...extra });
+  assert.deepEqual(resolveShortcut(korean("ㅊ", "KeyC"), null, 0).action, {
+    type: "create",
+  });
+  const g = resolveShortcut(korean("ㅎ", "KeyG"), null, 10);
+  assert.equal(g.pendingG, 10);
+  assert.deepEqual(resolveShortcut(korean("ㅑ", "KeyI"), 10, 20).action, {
+    type: "go",
+    href: "/",
+  });
+  assert.deepEqual(resolveShortcut(korean("ㄱ", "KeyR"), 10, 20).action, {
+    type: "go",
+    href: "/reviews",
+  });
+  assert.equal(
+    resolveShortcut(korean("ㅊ", "KeyC", { isComposing: true }), null, 0)
+      .action,
+    null,
+  );
+  assert.equal(
+    resolveShortcut(press("ㅊ", element("INPUT"), { code: "KeyC" }), null, 0)
+      .action,
+    null,
+  );
+  // "?"는 Shift+Slash 라 code 로 바꾸지 않는다.
+  assert.deepEqual(
+    resolveShortcut(press("?", undefined, { code: "Slash" }), null, 0).action,
+    { type: "help" },
+  );
+});

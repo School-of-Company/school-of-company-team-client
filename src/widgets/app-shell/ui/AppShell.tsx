@@ -22,6 +22,7 @@ import { isSidebarShortcut } from "../model/sidebar";
 import { resolveShortcut } from "../model/shortcuts";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { routes } from "@/shared/config";
+import { useKeptQuery } from "@/shared/lib";
 import {
   BrandMark,
   Button,
@@ -218,7 +219,10 @@ export function AppShell({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [working, renderQuickCreate, router]);
-  const inbox = useQuery({ ...inboxQueries.inbox(), enabled: working });
+  // 배지도 인박스처럼 4xx 면 바로 비운다(볼 수 없게 된 항목 수가 남지 않게).
+  const inbox = useKeptQuery(
+    useQuery({ ...inboxQueries.inbox(), enabled: working }),
+  );
   const newCount = inboxNewCount(inbox.data);
   const shortcut = useShortcutLabel();
   useEffect(() => {
