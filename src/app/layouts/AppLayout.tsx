@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/widgets/app-shell";
-import { BoardCreateDialog } from "@/widgets/kanban-board";
+import { QuickCreateDialog } from "@/widgets/kanban-board";
 import { taskKeys } from "@/entities/task";
 import { inboxKeys } from "@/entities/inbox";
 import { isHeadAdmin, useMe, userAvatarUrl } from "@/entities/user";
@@ -25,25 +25,24 @@ export function AppLayout({ children }: { readonly children: ReactNode }) {
   return (
     <AppShell
       isHeadAdmin={me.isPending ? undefined : isHeadAdmin(me.data)}
-      // ponytail: C 단축키의 새 업무는 개인 업무다. 지금 보는 프로젝트로 만드는 건 그 보드의 등록 버튼을 쓴다.
-      renderQuickCreate={(close) => (
-        <BoardCreateDialog
-          scope="PERSONAL"
-          initialStatus="BACKLOG"
-          people={[]}
-          onClose={close}
-          onCreated={async (notice, warning) => {
-            toast(notice, warning ? "error" : undefined);
-            close();
-            await refresh();
-          }}
-          onImported={(id) => {
-            close();
-            void refresh();
-            router.push(routes.task(id));
-          }}
-        />
-      )}
+      renderQuickCreate={(close) =>
+        me.data && (
+          <QuickCreateDialog
+            user={me.data}
+            onClose={close}
+            onCreated={async (notice, warning) => {
+              toast(notice, warning ? "error" : undefined);
+              close();
+              await refresh();
+            }}
+            onImported={(id) => {
+              close();
+              void refresh();
+              router.push(routes.task(id));
+            }}
+          />
+        )
+      }
       userSlot={
         <div className="app-user">
           <span className="flex min-w-0 items-center gap-2">

@@ -5,3 +5,4 @@ export { BoardDetailPanel } from "./ui/BoardDetailPanel";
 export type { BoardDetailComponent } from "./ui/BoardDetailPanel";
 export { BoardPageSkeleton } from "./ui/BoardSkeleton";
 export { BoardCreateDialog } from "./ui/BoardCreateDialog";
+export { QuickCreateDialog } from "./ui/QuickCreateDialog";

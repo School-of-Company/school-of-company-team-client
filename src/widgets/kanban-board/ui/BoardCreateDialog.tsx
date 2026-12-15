@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { taskApi, type TaskScope, type TaskStatus } from "@/entities/task";
 import type { ProjectDetail } from "@/entities/project";
@@ -21,7 +21,13 @@ export function BoardCreateDialog({
   onClose,
   onCreated,
   onImported,
+  header,
+  blocked = false,
 }: {
+  /** true 면 머리만 두고 입력 폼을 그리지 않는다(위치를 아직 확인 중이거나 등록할 수 없음). */
+  readonly blocked?: boolean;
+  /** 등록 방법 위에 둔다(빠른 등록의 등록 위치 고르기). */
+  readonly header?: ReactNode;
   readonly scope: TaskScope;
   readonly initialStatus: TaskStatus;
   readonly project?: ProjectDetail;
@@ -32,8 +38,22 @@ export function BoardCreateDialog({
   /** Issue 가져오기로 만든(또는 이미 있던) 업무로 간다. */
   readonly onImported: (id: string) => void;
 }) {
-  const [mode, setMode] = useState<"write" | "import">("write");
-  const [target, setTarget] = useState<string | undefined>(undefined);
+  const [chosenMode, setMode] = useState<"write" | "import">("write");
+  // 팀 공용 업무는 Issue 가져오기를 받지 않는다(서버는 개인, 프로젝트만).
+  const mode = scope === "TEAM" ? "write" : chosenMode;
+  // 고른 발행 저장소는 그 프로젝트에서만 유효하다(빠른 등록에서 프로젝트를 바꿀 수 있다).
+  const [chosenTarget, setChosenTarget] = useState<{
+    readonly projectId: string;
+    readonly id: string;
+  } | null>(null);
+  const target =
+    chosenTarget && chosenTarget.projectId === project?.id
+      ? chosenTarget.id
+      : undefined;
+  const setTarget = (id: string) =>
+    setChosenTarget(project ? { projectId: project.id, id } : null);
+  // 등록 위치가 바뀌면 입력 폼을 새로 만든다(담당자 후보, 상태 선택지가 달라진다).
+  const formKey = `${scope}:${project?.id ?? ""}`;
   const [saving, setSaving] = useState(false);
   const repositories = useQuery({
     ...taskGithubQueries.repositories(project?.id ?? ""),
@@ -51,8 +71,8 @@ export function BoardCreateDialog({
       }}
       title={scope === "PERSONAL" ? "개인 업무 등록" : "업무 등록"}
     >
-      {/* 팀 공용 업무는 Issue 가져오기를 받지 않는다(서버는 개인, 프로젝트만). */}
-      {scope !== "TEAM" && (
+      {header}
+      {!blocked && scope !== "TEAM" && (
         <div className="ui-segmented mb-5" role="group" aria-label="등록 방법">
           {(
             [
@@ -73,8 +93,9 @@ export function BoardCreateDialog({
           ))}
         </div>
       )}
-      {mode === "import" ? (
+      {blocked ? null : mode === "import" ? (
         <ImportIssueForm
+          key={formKey}
           projectId={project?.id}
           onPending={setSaving}
           onCancel={onClose}
@@ -116,6 +137,7 @@ export function BoardCreateDialog({
             </div>
           )}
           <TaskEditor
+            key={formKey}
             scope={scope}
             initialStatus={initialStatus}
             project={project}
