@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   useEffect,
   useCallback,
@@ -12,12 +12,15 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { projectQueries } from "@/entities/project";
+import { inboxNewCount, inboxQueries } from "@/entities/inbox";
 import { SidebarGroup } from "./SidebarGroup";
 import { ProjectShortcuts } from "./ProjectShortcuts";
 import { useMe, userDestination } from "@/entities/user";
 import { isSearchShortcut } from "../model/search";
 import { SearchPalette } from "./SearchPalette";
 import { isSidebarShortcut } from "../model/sidebar";
+import { resolveShortcut } from "../model/shortcuts";
+import { ShortcutsDialog } from "./ShortcutsDialog";
 import { routes } from "@/shared/config";
 import {
   BrandMark,
@@ -46,6 +49,8 @@ export type AppShellProps = {
   readonly mobileUserSlot?: ReactNode;
   /** `undefined`는 아직 모름(내 정보 조회 중): 토큰의 역할로 첫 그림에 자리를 잡는다(`sessionRoleBootScript`). */
   readonly isHeadAdmin?: boolean;
+  /** C 단축키와 팔레트의 새 업무 창. 닫을 때 `close`를 부른다. */
+  readonly renderQuickCreate?: (close: () => void) => ReactNode;
 };
 
 export function AppShell({
@@ -53,8 +58,10 @@ export function AppShell({
   userSlot,
   mobileUserSlot,
   isHeadAdmin,
+  renderQuickCreate,
 }: AppShellProps) {
   const pathname = usePathname() ?? "";
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const storedCollapsed = useSyncExternalStore(
     noSubscribe,
@@ -184,6 +191,35 @@ export function AppShell({
     setMenuOpen(false);
     setSearchOpen(true);
   }, [searchOpen]);
+  const [creating, setCreating] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const pendingG = useRef<number | null>(null);
+  useEffect(() => {
+    if (!working) return;
+    const onKey = (event: KeyboardEvent) => {
+      // 대화상자가 열려 있거나 화이트보드 편집기가 화면에 있으면 한 글자 단축키를 쓰지 않는다.
+      const blocked =
+        document.querySelector("dialog[open], .excalidraw") !== null;
+      const result = resolveShortcut(
+        event,
+        pendingG.current,
+        Date.now(),
+        blocked,
+      );
+      pendingG.current = result.pendingG;
+      const action = result.action;
+      if (!action) return;
+      if (action.type === "create" && !renderQuickCreate) return;
+      event.preventDefault();
+      if (action.type === "create") setCreating(true);
+      else if (action.type === "help") setHelpOpen(true);
+      else router.push(action.href);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [working, renderQuickCreate, router]);
+  const inbox = useQuery({ ...inboxQueries.inbox(), enabled: working });
+  const newCount = inboxNewCount(inbox.data);
   const shortcut = useShortcutLabel();
   useEffect(() => {
     if (!working) return;
@@ -220,10 +256,13 @@ export function AppShell({
     readonly also?: readonly string[];
     /** 내 정보가 오기 전 토큰 역할로만 보이는 항목(CSS가 html[data-session-role]로 보이고 숨긴다). */
     readonly provisional?: boolean;
+    readonly badge?: number;
   };
   // 순서와 그룹은 AGENTS.md의 정보 구조 규칙을 따른다. 관리자·설정은 맨 아래.
   const workLinks: readonly NavLink[] = [
-    { href: routes.home, label: "내 업무", icon: "home", also: [routes.me] },
+    { href: routes.home, label: "내 할 일", icon: "inbox", badge: newCount },
+    { href: routes.reviews, label: "리뷰", icon: "merge" },
+    { href: routes.me, label: "내 업무", icon: "home" },
     { href: routes.team, label: "팀 공용", icon: "team" },
     { href: routes.projects, label: "프로젝트", icon: "project" },
     { href: routes.whiteboards, label: "화이트보드", icon: "pen" },
@@ -250,7 +289,7 @@ export function AppShell({
     { href: routes.account, label: "설정", icon: "settings" },
   ];
   const navLinks = (links: readonly NavLink[]) =>
-    links.map(({ href, label, icon, also, provisional }) => {
+    links.map(({ href, label, icon, also, provisional, badge }) => {
       const active =
         pathname === href ||
         (href !== "/" && pathname.startsWith(`${href}/`)) ||
@@ -268,6 +307,12 @@ export function AppShell({
         >
           <Icon name={icon} className="shrink-0" />
           {label}
+          {!!badge && (
+            <span className="nav-badge tabular-nums">
+              {badge > 99 ? "99+" : badge}
+              <span className="sr-only">개 새 항목</span>
+            </span>
+          )}
         </Link>
       );
     });
@@ -482,9 +527,17 @@ export function AppShell({
         {accountNavigation}
         <div className="mt-6 border-t border-border pt-4">{userSlot}</div>
       </Dialog>
+      <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      {working && creating && renderQuickCreate?.(() => setCreating(false))}
       {working && (
         <SearchPalette
           open={searchOpen}
+          projects={activeProjects}
+          onCreate={
+            renderQuickCreate
+              ? () => requestAnimationFrame(() => setCreating(true))
+              : undefined
+          }
           onClose={() => {
             setSearchOpen(false);
             const target =
