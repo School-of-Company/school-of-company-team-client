@@ -10,7 +10,7 @@ import {
 } from "./github-stub";
 import { apiGet, apiUrl, readSeed, signIn, type Tokens } from "./support";
 
-// 홈·확인 필요·팀원(단계 5). 데이터는 격리 backend 실제 API로만 만든다(fixture 아님).
+// 내 할 일(인박스, s27)·확인 필요·팀원(단계 5). 데이터는 격리 backend 실제 API로만 만든다(fixture 아님).
 // 막힘 2일은 API로 막힌 시각을 되돌릴 수 없어 만들지 않는다(서버 통합 테스트가 경계값을 본다).
 // GitHub 신호(CI 실패·리뷰 24시간·merge)는 E2E_GITHUB_STUB_PORT·E2E_GITHUB_WEBHOOK_SECRET·E2E_PG_CONTAINER 가
 // 있을 때만 로컬 GitHub 스텁 + 서명 웹훅으로 재현한다(실제 GitHub 아님, github-stub.ts).
@@ -254,34 +254,74 @@ async function open(page: Page, tokens: Tokens, path: string) {
   await page.goto(path);
 }
 
-test("home shows today, attention, and the active sprint from the real API", async ({
+/** 인박스 섹션. h2 이름이 "섹션 이름" 다음 개수로 이어진다("진행 중 스프린트" 패널과 구분된다). */
+const section = (page: Page, name: string) =>
+  page.getByRole("region", { name: new RegExp(`^${name}\\s*\\d`) });
+
+test("내 할 일은 인박스 섹션, 인박스 밖 확인 필요, 진행 중 스프린트를 보여 준다", async ({
   page,
 }) => {
   await open(page, seed.member.tokens, "/");
-  const attention = page.getByRole("region", { name: "확인 필요" });
   await expect(
-    attention.getByRole("heading", { name: /마감 지남/ }),
+    page.getByRole("heading", { name: "내 할 일", level: 1 }),
   ).toBeVisible();
+  const attention = section(page, "확인이 필요한 업무");
   await expect(attention.getByText(titles.overdue)).toBeVisible();
+  await expect(attention.getByText("마감 지남").first()).toBeVisible();
+  await expect(attention.getByText(titles.dueToday)).toBeVisible();
+  await expect(attention.getByText(titles.blocked)).toBeVisible();
+  await expect(attention.getByText("막힘").first()).toBeVisible();
+  const progress = section(page, "진행 중");
+  await expect(progress.getByText(titles.progress)).toBeVisible();
+  await expect(progress.getByText(titles.review)).toBeVisible();
+  // 내 개인 업무는 내 인박스에만 나온다.
+  await expect(progress.getByText(titles.personal)).toBeVisible();
+  // 담당자 없는 업무는 내 인박스에 없다.
+  await expect(page.getByText(titles.unassigned)).toHaveCount(0);
+  // 인박스와 겹치는 규칙은 아래 확인 필요 패널에 다시 나오지 않는다.
+  const rest = page.getByRole("region", { name: "확인 필요" });
   await expect(
-    attention.getByRole("heading", { name: /오늘·내일 마감/ }),
+    rest.getByRole("heading", { name: /스프린트 종료 임박/ }),
   ).toBeVisible();
-  await expect(attention.getByText("담당자 없음")).toHaveCount(0);
-  const today = page.getByRole("region", { name: "오늘 할 일" });
-  await expect(today.getByText(titles.progress)).toBeVisible();
-  // 내 개인 업무는 내 홈에만 나온다.
-  await expect(today.getByText(titles.personal).first()).toBeVisible();
+  await expect(rest.getByRole("heading", { name: /마감 지남/ })).toHaveCount(0);
   const sprints = page.getByRole("region", { name: "진행 중 스프린트" });
   await expect(sprints.getByText("11월 3주차")).toBeVisible();
   await expect(sprints.getByText("내일 종료")).toBeVisible();
-  await expect(
-    attention.getByRole("heading", { name: /스프린트 종료 임박/ }),
-  ).toBeVisible();
   await sprints.getByRole("link", { name: /11월 3주차/ }).click();
   await expect(page).toHaveURL(
     new RegExp(`/projects/${seed.project.id}/sprints/[^/?]+`),
   );
   await expect(page.getByRole("heading", { name: /11월 3주차/ })).toBeVisible();
+});
+
+test("모두 읽음은 섹션의 새 표시를 끄고, 미루면 항목이 빠진다", async ({
+  page,
+}) => {
+  await open(page, seed.member.tokens, "/");
+  const attention = section(page, "확인이 필요한 업무");
+  await expect(attention.getByText(titles.overdue)).toBeVisible();
+  const read = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/api/v1/me/inbox/read") &&
+      request.method() === "POST",
+  );
+  const readAll = attention.getByRole("button", { name: "모두 읽음" });
+  if (await readAll.count()) {
+    await readAll.click();
+    expect((await read).postDataJSON().keys.length).toBeGreaterThan(0);
+    await expect(readAll).toHaveCount(0);
+  }
+  await attention
+    .getByRole("button", { name: `${titles.dueTomorrow} 미루기` })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "미루기" });
+  const snooze = page.waitForRequest((request) =>
+    request.url().endsWith("/api/v1/me/inbox/snooze"),
+  );
+  await dialog.getByRole("button", { name: /^내일/ }).click();
+  expect((await snooze).postDataJSON()).toMatchObject({ until: seoul(1) });
+  await expect(attention.getByText(titles.dueTomorrow)).toHaveCount(0);
+  await expect(page.getByText(/미룬 항목 1개/)).toBeVisible();
 });
 
 test("project scope lists unassigned high priority work and hides personal tasks", async ({
@@ -305,7 +345,7 @@ test("project scope lists unassigned high priority work and hides personal tasks
   ).toBe(false);
 });
 
-test("GitHub signals reach home through the stub and signed webhooks", async ({
+test("GitHub signals reach the inbox through the stub and signed webhooks", async ({
   page,
 }) => {
   test.skip(
@@ -313,26 +353,25 @@ test("GitHub signals reach home through the stub and signed webhooks", async ({
     "E2E_GITHUB_STUB_PORT 가 없으면 GitHub 신호를 만들지 않는다",
   );
   await open(page, seed.member.tokens, "/");
-  const attention = page.getByRole("region", { name: "확인 필요" });
+  const reviews = section(page, "리뷰할 PR");
+  await expect(reviews.getByText(/팀원 부하 집계/)).toBeVisible();
+  const mine = section(page, "내 PR");
+  await expect(mine.getByText(/홈 API 응답 연결/)).toBeVisible();
+  await expect(mine.getByText("CI 실패").first()).toBeVisible();
+  // merge됐지만 미완료는 인박스에 없어 아래 확인 필요 패널에 남는다.
   await expect(
-    attention.getByRole("heading", { name: /CI 실패/ }),
+    page
+      .getByRole("region", { name: "확인 필요" })
+      .getByRole("heading", { name: /merge됐지만 미완료/ }),
   ).toBeVisible();
-  await expect(
-    attention.getByRole("heading", { name: /리뷰 24시간 초과/ }),
-  ).toBeVisible();
-  await expect(
-    attention.getByRole("heading", { name: /merge됐지만 미완료/ }),
-  ).toBeVisible();
-  const reviews = page.getByRole("region", { name: "리뷰 요청" });
-  await expect(reviews.getByText("24시간 초과", { exact: true })).toBeVisible();
 });
 
-test("10초 폴링 동안 홈 행이 사라지거나 스켈레톤으로 바뀌지 않는다", async ({
+test("60초 폴링 동안 인박스 행이 사라지거나 스켈레톤으로 바뀌지 않는다", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await open(page, seed.member.tokens, "/");
-  await expect(page.locator(".home-row").first()).toBeVisible();
+  await expect(page.locator(".inbox-row").first()).toBeVisible();
   await page.evaluate(() => {
     const w = window as unknown as { flicker: string[] };
     w.flicker = [];
@@ -341,13 +380,13 @@ test("10초 폴링 동안 홈 행이 사라지거나 스켈레톤으로 바뀌�
         for (const node of record.removedNodes)
           if (
             node instanceof Element &&
-            (node.matches(".home-panel") || node.querySelector(".home-panel"))
+            (node.matches(".task-group") || node.querySelector(".task-group"))
           )
-            w.flicker.push("panel removed");
+            w.flicker.push("section removed");
         for (const node of record.addedNodes)
           if (
             node instanceof Element &&
-            node.querySelector('[aria-label="홈을 불러오는 중"]')
+            node.querySelector('[aria-label="내 할 일을 불러오는 중"]')
           )
             w.flicker.push("skeleton shown");
       }
@@ -355,10 +394,11 @@ test("10초 폴링 동안 홈 행이 사라지거나 스켈레톤으로 바뀌�
   });
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (request.url().endsWith("/api/v1/home")) requests.push(request.url());
+    if (request.url().endsWith("/api/v1/me/inbox"))
+      requests.push(request.url());
   });
-  await page.waitForTimeout(21_000);
-  expect(requests.length).toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(65_000);
+  expect(requests.length).toBeGreaterThanOrEqual(1);
   expect(
     await page.evaluate(
       () => (window as unknown as { flicker: string[] }).flicker,
@@ -366,28 +406,33 @@ test("10초 폴링 동안 홈 행이 사라지거나 스켈레톤으로 바뀌�
   ).toEqual([]);
 });
 
-test("홈 API가 404를 주면 다음 조회에서 바로 마지막 내용을 비운다", async ({
+test("인박스 API가 404를 주면 다음 조회에서 바로 마지막 내용을 비운다", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
   await open(page, seed.member.tokens, "/");
   await expect(page.getByText(titles.progress).first()).toBeVisible();
-  await page.route("**/api/v1/home", (route) =>
+  await page.route("**/api/v1/me/inbox", (route) =>
     route.fulfill({
       status: 404,
       contentType: "application/json",
       body: JSON.stringify({ code: "TASK_NOT_FOUND", message: "주입한 오류" }),
     }),
   );
-  await expect(page.getByText(titles.progress)).toHaveCount(0, {
-    timeout: 15_000,
+  // 폴링(60초)을 기다리지 않고 창 복귀로 다시 받게 한다.
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
   });
+  await expect(section(page, "진행 중").getByText(titles.progress)).toHaveCount(
+    0,
+    { timeout: 15_000 },
+  );
   await expect(
-    page.getByRole("heading", { name: "최신 정보를 불러오지 못했어요" }),
+    page.getByRole("heading", { name: "불러오지 못했어요" }),
   ).toBeVisible();
 });
 
-test("홈에서 연 업무가 404가 되면 뒤로 가도 홈 캐시에서 다시 보이지 않는다", async ({
+test("인박스에서 연 업무가 404가 되면 뒤로 가도 인박스 캐시에서 다시 보이지 않는다", async ({
   page,
 }) => {
   const title = "홈 캐시 점검 업무";
@@ -406,10 +451,11 @@ test("홈에서 연 업무가 404가 되면 뒤로 가도 홈 캐시에서 다�
     },
   );
   await open(page, seed.member.tokens, "/");
-  const today = page.getByRole("region", { name: "오늘 할 일" });
-  await expect(today.getByText(title)).toBeVisible();
+  const progress = section(page, "진행 중");
+  await expect(progress.getByText(title)).toBeVisible();
   await call("DELETE", `/api/v1/tasks/${created.id}`, seed.member.tokens);
-  await today.getByRole("link", { name: new RegExp(title) }).click();
+  // 새 화면으로 연다(데스크톱의 옆 패널 대신 주소 이동).
+  await page.goto(`/tasks/${created.id}`);
   await expect(
     page.getByText("업무를 찾을 수 없거나 접근할 수 없어요"),
   ).toBeVisible();
@@ -426,7 +472,7 @@ test("홈에서 연 업무가 404가 되면 뒤로 가도 홈 캐시에서 다�
   }, title);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
-  await expect(today).toBeVisible();
+  await expect(progress).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.getByText(title)).toHaveCount(0);
   expect(
@@ -436,15 +482,14 @@ test("홈에서 연 업무가 404가 되면 뒤로 가도 홈 캐시에서 다�
   ).toBe(false);
 });
 
-test("a member without managed projects gets no scope switch", async ({
+test("a member with nothing to do sees the empty inbox and no scope switch", async ({
   page,
 }) => {
   await open(page, seed.outsider.tokens, "/");
-  const attention = page.getByRole("region", { name: "확인 필요" });
+  await expect(page.getByText("지금 할 일이 없어요")).toBeVisible();
   await expect(
-    attention.getByText("지금 확인할 항목이 없습니다."),
-  ).toBeVisible();
-  await expect(attention.getByRole("combobox")).toHaveCount(0);
+    page.getByRole("combobox", { name: "확인 필요 범위" }),
+  ).toHaveCount(0);
 });
 
 test("members list shows roles and load, and hides projects the viewer cannot read", async ({
@@ -482,7 +527,7 @@ const screens: readonly {
   name: string;
   path: () => string;
   who: "member" | "admin" | "outsider";
-  /** 홈 API를 멈추거나(로딩) 끊어서(오류) 그 상태를 재현한다. 응답을 지어내지는 않는다. */
+  /** 인박스 API를 멈추거나(로딩) 끊어서(오류) 그 상태를 재현한다. 응답을 지어내지는 않는다. */
   home?: "hang" | "fail";
   ready: (page: Page) => Promise<void>;
 }[] = [
@@ -502,8 +547,7 @@ const screens: readonly {
     name: "home-empty",
     who: "outsider",
     path: () => "/",
-    ready: (p) =>
-      expect(p.getByText("지금 확인할 항목이 없습니다.")).toBeVisible(),
+    ready: (p) => expect(p.getByText("지금 할 일이 없어요")).toBeVisible(),
   },
   {
     name: "home-loading",
@@ -511,7 +555,9 @@ const screens: readonly {
     home: "hang",
     path: () => "/",
     ready: (p) =>
-      expect(p.getByRole("status", { name: "홈을 불러오는 중" })).toBeVisible(),
+      expect(
+        p.getByRole("status", { name: "내 할 일을 불러오는 중" }),
+      ).toBeVisible(),
   },
   {
     name: "home-error",
@@ -555,7 +601,7 @@ for (const scheme of ["light", "dark"] as const)
         const tab = await context.newPage();
         await signIn(tab, tokensFor(screen.who));
         if (screen.home)
-          await tab.route("**/api/v1/home", (route) =>
+          await tab.route("**/api/v1/me/inbox", (route) =>
             screen.home === "fail" ? route.abort("failed") : undefined,
           );
         await tab.goto(screen.path());
