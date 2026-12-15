@@ -1,30 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  resolveSection,
-  sectionPath,
-  sectionSegment,
-  visibleSections,
-} from "./sections";
+import { resolveSection, sectionPath, sectionSegment } from "./sections";
 
 test("경로 조각이 예전 ?tab= 보다 먼저다", () => {
-  assert.equal(resolveSection("members", "buckets", true), "members");
-  assert.equal(resolveSection(undefined, "buckets", false), "buckets");
-  assert.equal(resolveSection(undefined, null, false), "general");
+  assert.equal(resolveSection("members", "notifications"), "members");
+  assert.equal(resolveSection(undefined, "notifications"), "notifications");
+  assert.equal(resolveSection(undefined, null), "general");
 });
 
-test("모르는 값과 볼 수 없는 섹션은 기본 정보다", () => {
-  assert.equal(resolveSection("nope", null, true), "general");
-  assert.equal(resolveSection("automation", null, false), "general");
-  assert.equal(resolveSection(undefined, "intake", false), "general");
-  assert.equal(resolveSection("intake", null, true), "intake");
-});
-
-test("관리자만 자동화와 접수 양식을 본다", () => {
-  const ids = (manager: boolean) => visibleSections(manager).map((s) => s.id);
-  assert.ok(!ids(false).includes("automation"));
-  assert.ok(!ids(false).includes("intake"));
-  assert.equal(ids(true).length, 7);
+test("모르는 값과 없어진 섹션은 기본 정보다", () => {
+  assert.equal(resolveSection("nope", null), "general");
+  for (const gone of ["buckets", "automation", "intake"])
+    assert.equal(resolveSection(gone, null), "general");
 });
 
 test("섹션 주소를 만들고 읽는다", () => {

@@ -25,7 +25,9 @@ export function ProjectHeadingSkeleton({
         className="project-nav flex min-w-0 overflow-x-auto border-b"
       >
         <span className="ui-nav-link flex shrink-0 items-center border-b-2 border-transparent font-medium">
-          <span className="ui-skeleton-text">보드 문서 스프린트 마일스톤</span>
+          <span className="ui-skeleton-text">
+            보드 스프린트 링크 화이트보드
+          </span>
         </span>
       </div>
       <div aria-hidden="true" className="ui-empty" />

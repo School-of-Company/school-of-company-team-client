@@ -1,5 +1,5 @@
 import { normalizeApiError } from "@/shared/api";
-import type { StatsRange, WeekCount } from "./types";
+import type { StatsProject, StatsRange, WeekCount } from "./types";
 
 export const ranges: readonly { value: StatsRange; label: string }[] = [
   { value: "4w", label: "4주" },
@@ -47,3 +47,14 @@ export const statsErrorMessage = (error: unknown) =>
 /** 없거나 읽을 수 없는 프로젝트(D18-d). 다시 시도해도 같으므로 필터를 풀게 한다. */
 export const isProjectNotFound = (error: unknown) =>
   normalizeApiError(error).code === "PROJECT_NOT_FOUND";
+
+/** 프로젝트 업무 완료 수와 전체 수. 응답에 없으면 null 이라 화면이 그 줄을 그리지 않는다. */
+export function projectProgress(
+  project: StatsProject,
+): { readonly done: number; readonly total: number } | null {
+  const total = project.taskTotal ?? project.milestones?.taskTotal;
+  const done = project.taskDone ?? project.milestones?.taskDone;
+  return typeof total === "number" && typeof done === "number"
+    ? { done, total }
+    : null;
+}

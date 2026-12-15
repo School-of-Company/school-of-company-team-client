@@ -58,11 +58,7 @@ export async function stubDetail(
           projectKey: project.key,
           projectName: project.name,
           sprint: { id: "sprint", name: "11월 4주", status: "ACTIVE" as const },
-          milestone: {
-            id: "milestone",
-            name: "사용성 개선",
-            dueDate: "2026-11-30",
-          },
+          githubMilestone: { title: "사용성 개선" },
         }
       : {}),
   };

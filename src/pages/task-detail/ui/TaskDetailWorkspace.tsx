@@ -10,7 +10,6 @@ import { TaskGithubPanel } from "@/features/link-github-issue";
 import { TaskComments } from "./TaskComments";
 import { TaskDiscussion } from "./TaskDiscussion";
 import { TaskHistory } from "./TaskHistory";
-import { TaskDocuments } from "./TaskDocuments";
 import { normalizeApiError } from "@/shared/api";
 import { formatDate } from "@/shared/lib";
 import { Button, Dialog, useToast } from "@/shared/ui";
@@ -42,15 +41,11 @@ export function TaskDetailWorkspace({
   const {
     task,
     project,
-    buckets,
-    milestones,
     assignees,
     taskError,
     setDenied,
     changeStatus,
-    changeBucket,
     changeSize,
-    changeMilestone,
   } = useTaskDetail(taskId);
   const remove = useMutation({
     mutationFn: () => taskApi.delete(taskId),
@@ -127,20 +122,9 @@ export function TaskDetailWorkspace({
             onStatus={(status) => {
               if (!changeStatus.isPending) changeStatus.mutate(status);
             }}
-            buckets={buckets.data}
-            bucketPending={changeBucket.isPending}
-            onBucket={(bucketId) => {
-              if (!changeBucket.isPending) changeBucket.mutate(bucketId);
-            }}
             sizePending={changeSize.isPending}
             onSize={(size) => {
               if (!changeSize.isPending) changeSize.mutate(size);
-            }}
-            milestones={milestones.data}
-            milestonePending={changeMilestone.isPending}
-            onMilestone={(milestoneId) => {
-              if (!changeMilestone.isPending)
-                changeMilestone.mutate(milestoneId);
             }}
           />
           <TaskDescription task={data} />
@@ -177,7 +161,6 @@ export function TaskDetailWorkspace({
               onAccessLost={setDenied}
             />
           )}
-          {data.scope !== "PERSONAL" && <TaskDocuments taskId={data.id} />}
         </div>
       </div>
       <Dialog
@@ -192,8 +175,6 @@ export function TaskDetailWorkspace({
             scope={data.scope}
             initial={data}
             project={project.data}
-            buckets={buckets.data ?? []}
-            milestones={milestones.data ?? []}
             candidates={candidates}
             onCancel={() => setEditing(false)}
             onUpdate={async (body) => {

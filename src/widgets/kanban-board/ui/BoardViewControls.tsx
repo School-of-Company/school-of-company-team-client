@@ -3,7 +3,6 @@ import { ChipSelect } from "@/shared/ui";
 
 const groupOptions = [
   { value: "none", label: "그룹 없음" },
-  { value: "bucket", label: "버킷별" },
   { value: "owner", label: "담당자별" },
   { value: "reviewer", label: "리뷰어별" },
   { value: "part", label: "파트별" },
@@ -39,13 +38,9 @@ export function BoardViewControls({
     params.delete("doneLimit");
     onChange(params.toString());
   }
-  // 버킷은 프로젝트별이라 프로젝트 보드에서만 그룹 축이 된다(계약 S-a).
-  const groups = groupOptions.filter(
-    (option) => option.value !== "bucket" || scope === "PROJECT",
-  );
   const group =
-    groups.find((option) => option.value === params.get("groupBy"))?.value ??
-    "none";
+    groupOptions.find((option) => option.value === params.get("groupBy"))
+      ?.value ?? "none";
   const relation =
     relationOptions.find(
       (option) =>
@@ -60,10 +55,8 @@ export function BoardViewControls({
     sort !== "manual"
       ? "순서 이동은 수동 순서에서만 가능해요."
       : group === "owner" || group === "reviewer" || group === "part"
-        ? "레인 사이 이동은 버킷별 그룹에서만 가능해요."
-        : group === "bucket"
-          ? "버킷은 상태와 따로 움직이는 업무 묶음이에요. 레인 사이로 끌어 옮겨요."
-          : null;
+        ? "레인 사이로는 옮길 수 없어요."
+        : null;
   return (
     <div className="board-view-controls flex min-w-0 flex-wrap items-center gap-2">
       {scope === "PERSONAL" && (
@@ -77,7 +70,7 @@ export function BoardViewControls({
       <ChipSelect
         label="그룹"
         value={group}
-        options={groups}
+        options={groupOptions}
         onChange={(value) => change("groupBy", value)}
       />
       <ChipSelect

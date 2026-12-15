@@ -13,8 +13,6 @@ const kinds: readonly {
   readonly kind: NotificationKind;
   readonly label: string;
   readonly hint: string;
-  /** 팀 공용 설정에만 보인다. */
-  readonly teamOnly?: true;
 }[] = [
   {
     kind: "ciFailed",
@@ -30,12 +28,6 @@ const kinds: readonly {
     kind: "deadlineDue",
     label: "마감 하루 전",
     hint: "마감 전날 오전 9시에 완료되지 않은 업무의 담당자를 멘션해요.",
-  },
-  {
-    kind: "serviceDown",
-    label: "서비스 다운",
-    hint: "헬스체크나 업타임 모니터가 다운을 알리면 팀 채널에 알려요.",
-    teamOnly: true,
   },
 ];
 
@@ -57,7 +49,7 @@ const channelText = {
 export const notificationPolicy =
   "같은 알림은 하루 한 번만 Discord로 가요. 개인 업무와 비공개 원본 업무는 보내지 않아요.";
 
-/** 고정 알림 토글. projectId=null 이면 팀 공용 설정이고 서비스 다운이 더 보인다. */
+/** 고정 알림 토글 세 개. projectId=null 이면 팀 공용 설정이다. */
 export function NotificationSettingsForm({
   projectId,
   editable,
@@ -73,7 +65,6 @@ export function NotificationSettingsForm({
 }) {
   const settings = useNotificationSettings(projectId);
   const update = useUpdateNotificationSetting(projectId);
-  const shown = kinds.filter(({ teamOnly }) => !teamOnly || projectId === null);
   if (settings.isPending)
     return (
       <div
@@ -81,7 +72,7 @@ export function NotificationSettingsForm({
         aria-label="알림 설정을 불러오는 중"
         className="grid gap-3"
       >
-        {shown.map(({ kind }) => (
+        {kinds.map(({ kind }) => (
           <Skeleton key={kind} className="h-10" />
         ))}
       </div>
@@ -109,7 +100,7 @@ export function NotificationSettingsForm({
       )}
       <fieldset className="notify-list">
         <legend className="sr-only">알림 종류</legend>
-        {shown.map(({ kind, label, hint }) => {
+        {kinds.map(({ kind, label, hint }) => {
           const id = `notify-${projectId ?? "team"}-${kind}`;
           return (
             <div key={kind} className="notify-row">

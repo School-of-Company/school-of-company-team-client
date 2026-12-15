@@ -20,22 +20,14 @@ const policy: AgentPolicy = {
     TASKS: "WRITE",
     COMMENTS: "WRITE",
     SPRINTS: "WRITE",
-    MILESTONES: "WRITE",
-    DOCUMENTS: "WRITE",
     WHITEBOARDS: "READ",
-    OPS_INCIDENTS: "READ",
-    INTAKE: "READ",
     STATS: "READ",
   },
   maxAccess: {
     TASKS: "WRITE",
     COMMENTS: "WRITE",
     SPRINTS: "WRITE",
-    MILESTONES: "WRITE",
-    DOCUMENTS: "WRITE",
     WHITEBOARDS: "READ",
-    OPS_INCIDENTS: "WRITE",
-    INTAKE: "WRITE",
     STATS: "READ",
   },
   updatedAt: null,
@@ -56,7 +48,7 @@ test("areas above their max level are rejected per area", () => {
       ...policy.areas,
       WHITEBOARDS: "WRITE",
       STATS: "WRITE",
-      INTAKE: "WRITE",
+      SPRINTS: "READ",
     },
   } as const;
   const errors = validatePolicy(draft, policy.maxAccess);
@@ -101,15 +93,33 @@ test("policy request maps ALL to null, dedupes ids and sends only changed areas"
     maxTokenDays: " 30",
     allProjects: false,
     projectIds: ["p1", "p2", "p1"],
-    areas: { ...policy.areas, INTAKE: "OFF", OPS_INCIDENTS: "WRITE" },
+    areas: { ...policy.areas, SPRINTS: "OFF", STATS: "OFF" },
   } as const;
   assert.deepEqual(policyRequest(draft, policy), {
     mcpEnabled: true,
     allowWriteTokens: false,
     maxTokenDays: 30,
     allowedProjectIds: ["p1", "p2"],
-    areas: { OPS_INCIDENTS: "WRITE", INTAKE: "OFF" },
+    areas: { SPRINTS: "OFF", STATS: "OFF" },
   });
+});
+
+test("areas the screen no longer knows are hidden and never sent", () => {
+  // 서버가 없어진 영역을 더 보내도 검사와 저장 요청에 끼지 않는다.
+  const server = {
+    ...policy,
+    areas: { ...policy.areas, INTAKE: "WRITE", DOCUMENTS: "READ" },
+    maxAccess: { ...policy.maxAccess, INTAKE: "OFF" },
+  } as unknown as AgentPolicy;
+  const draft = policyDraft(server);
+  assert.equal(hasPolicyErrors(validatePolicy(draft, server.maxAccess)), false);
+  assert.deepEqual(
+    policyRequest(
+      { ...draft, areas: { ...draft.areas, TASKS: "READ" } },
+      server,
+    ).areas,
+    { TASKS: "READ" },
+  );
 });
 
 test("an empty project list stays a list (nothing allowed), not ALL", () => {

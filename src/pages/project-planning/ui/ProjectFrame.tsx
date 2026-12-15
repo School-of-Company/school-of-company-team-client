@@ -15,13 +15,13 @@ import { ProjectHeading, ProjectHeadingSkeleton } from "@/widgets/project-nav";
 export type PlanningContext = {
   readonly project: ProjectDetail;
   readonly user: User;
-  /** Sprint·Milestone 관리(헤드 어드민·PM), 아카이브면 false. */
+  /** Sprint 관리(헤드 어드민·PM), 아카이브면 false. */
   readonly manages: boolean;
   /** 회고 작성 등 참여자 쓰기(참여자·PM·헤드 어드민), 아카이브면 false. */
   readonly writes: boolean;
 };
 
-/** 프로젝트 안 Sprint·Milestone·링크 화면의 공통 틀: 로그인 → 프로젝트 → 머리·탭 → 본문. */
+/** 프로젝트 안 Sprint와 링크 화면의 공통 틀: 로그인 → 프로젝트 → 머리·탭 → 본문. */
 export function ProjectFrame({
   projectId,
   trail,

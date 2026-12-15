@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   CiChip,
+  githubMilestoneName,
   ReviewChip,
   SignalChip,
   priorityLabels,
@@ -35,6 +36,7 @@ export function BoardCard({
 }) {
   const source =
     task.projectName ?? (task.scope === "PERSONAL" ? "개인 업무" : "팀 공용");
+  const milestone = githubMilestoneName(task.githubMilestone);
   return (
     <article className="board-card relative min-w-0 border">
       <div className="board-card-top">
@@ -122,6 +124,12 @@ export function BoardCard({
             : task.deadline
               ? `마감 ${formatDate(task.deadline)}`
               : `시작 ${formatDate(task.startDate)}`}
+        </p>
+      )}
+      {milestone && (
+        <p className="board-card-note truncate">
+          <span className="sr-only">마일스톤</span>
+          {milestone}
         </p>
       )}
       {task.blocked && (

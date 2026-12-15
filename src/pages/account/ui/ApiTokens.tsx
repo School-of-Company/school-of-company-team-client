@@ -257,8 +257,8 @@ function CreateTokenForm({
           프로젝트
           <InfoTip label="프로젝트 설명">
             <span className="block">
-              프로젝트를 지정하면 그 프로젝트의 업무와 문서만 볼 수 있어요. 팀
-              공용 업무, 개인 업무, 장애는 보이지 않아요.
+              프로젝트를 지정하면 그 프로젝트의 업무만 볼 수 있어요. 팀 공용
+              업무와 개인 업무는 보이지 않아요.
             </span>
             <span className="block">만든 뒤에는 바꿀 수 없어요.</span>
           </InfoTip>

@@ -54,8 +54,7 @@ test("쿼리만 바뀌는 조작(그룹 선택)은 포커스를 그 자리에 �
   await chip.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox")).toBeVisible();
-  // 그룹 없음 → 버킷별 → 담당자별
-  await page.keyboard.press("ArrowDown");
+  // 그룹 없음 → 담당자별
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/groupBy=owner/);

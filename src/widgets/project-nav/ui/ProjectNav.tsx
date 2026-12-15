@@ -25,24 +25,9 @@ export function ProjectNav({ project, user }: ProjectNavProps) {
   const links = [
     { href: board, label: "보드", active: pathname === board },
     {
-      href: routes.projectDocs(project.id),
-      label: "문서",
-      active: within(routes.projectDocs(project.id)),
-    },
-    {
       href: routes.projectSprints(project.id),
       label: "스프린트",
       active: within(routes.projectSprints(project.id)),
-    },
-    {
-      href: routes.projectMilestones(project.id),
-      label: "마일스톤",
-      active: within(routes.projectMilestones(project.id)),
-    },
-    {
-      href: routes.projectCalendar(project.id),
-      label: "달력",
-      active: within(routes.projectCalendar(project.id)),
     },
     {
       href: routes.projectLinks(project.id),
@@ -53,11 +38,6 @@ export function ProjectNav({ project, user }: ProjectNavProps) {
       href: routes.projectWhiteboards(project.id),
       label: "화이트보드",
       active: within(routes.projectWhiteboards(project.id)),
-    },
-    {
-      href: routes.projectRequirements(project.id),
-      label: "요구사항",
-      active: within(routes.projectRequirements(project.id)),
     },
     ...(projectAccess(project, user).manages
       ? [

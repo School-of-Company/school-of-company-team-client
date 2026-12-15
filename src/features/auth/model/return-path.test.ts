@@ -67,11 +67,11 @@ test("only same-origin relative paths are accepted", () => {
 test("a Discord link opened in a new tab comes back after login, once", () => {
   const storage = memoryStorage();
   rememberReturnPath(
-    { pathname: "/incidents/I1", search: "?x=1", hash: "" },
+    { pathname: "/tasks/T1", search: "?x=1", hash: "" },
     storage,
     1000,
   );
-  assert.equal(postLoginDestination(user, storage, 2000), "/incidents/I1?x=1");
+  assert.equal(postLoginDestination(user, storage, 2000), "/tasks/T1?x=1");
   assert.equal(postLoginDestination(user, storage, 3000), "/");
 });
 

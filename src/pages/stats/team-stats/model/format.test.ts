@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   formatHours,
   formatRate,
+  projectProgress,
   parseRange,
   weekLabel,
   weeklySummary,
@@ -44,4 +45,23 @@ test("주별 요약은 합계, 평균, 가장 많은 주를 말한다", () => {
     weeklySummary([{ weekStart: "2026-11-23", count: 0 }], "건"),
     "1주 동안 없음",
   );
+});
+
+test("프로젝트 진행은 완료 수가 있을 때만 읽는다", () => {
+  const base = {
+    id: "P",
+    key: "HUB",
+    name: "Hub",
+    stage: "DEVELOPMENT" as const,
+  };
+  assert.deepEqual(projectProgress({ ...base, taskDone: 2, taskTotal: 5 }), {
+    done: 2,
+    total: 5,
+  });
+  assert.deepEqual(
+    projectProgress({ ...base, milestones: { taskDone: 1, taskTotal: 3 } }),
+    { done: 1, total: 3 },
+  );
+  assert.equal(projectProgress(base), null);
+  assert.equal(projectProgress({ ...base, milestones: null }), null);
 });

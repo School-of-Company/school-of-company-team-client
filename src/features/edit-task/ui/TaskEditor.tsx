@@ -15,8 +15,7 @@ import {
   type TaskStatus,
   type UpdateTask,
 } from "@/entities/task";
-import type { PlanningBucket, ProjectDetail } from "@/entities/project";
-import type { Milestone } from "@/entities/milestone";
+import type { ProjectDetail } from "@/entities/project";
 import { normalizeApiError } from "@/shared/api";
 import { todayIso } from "@/shared/lib";
 import {
@@ -50,11 +49,6 @@ type Props = {
   readonly project?: ProjectDetail;
   readonly initial?: TaskDetail;
   readonly initialStatus?: TaskStatus;
-  readonly initialBucketId?: string;
-  /** 프로젝트 계획 버킷(아카이브 포함). 프로젝트 업무에서만 쓴다. */
-  readonly buckets?: readonly PlanningBucket[];
-  /** 프로젝트 Milestone. 프로젝트 업무에서만 쓴다. */
-  readonly milestones?: readonly Milestone[];
   readonly candidates: readonly {
     readonly id: string;
     readonly name: string;
@@ -69,9 +63,6 @@ export function TaskEditor({
   project,
   initial,
   initialStatus,
-  initialBucketId,
-  buckets = [],
-  milestones = [],
   candidates,
   onCreate,
   onUpdate,
@@ -96,16 +87,6 @@ export function TaskEditor({
   const initialReviewers = initial?.reviewers?.map((user) => user.id) ?? [];
   const [reviewers, setReviewers] =
     useState<readonly string[]>(initialReviewers);
-  const initialBucket = initial
-    ? (initial.planningBucket?.id ?? "")
-    : // 새 업무는 활성 버킷만 기본값이 된다(보관 버킷 id를 그대로 보내지 않는다).
-      (buckets.find(
-        (bucket) => bucket.id === initialBucketId && !bucket.archived,
-      )?.id ?? "");
-  // 보관된 버킷은 새로 고를 수 없지만 지금 들어 있는 업무에는 그대로 보여 준다.
-  const bucketChoices = buckets.filter(
-    (bucket) => !bucket.archived || bucket.id === initial?.planningBucket?.id,
-  );
   const [blocked, setBlocked] = useState(initial?.blocked ?? false);
   const initialStartDate = initial?.startDate ?? "";
   const initialDeadline = initial?.deadline ?? "";
@@ -166,9 +147,6 @@ export function TaskEditor({
     const size = taskSizes.find((value) => value === sizeValue) ?? null;
     const initialSize: TaskSize | null = initial?.size ?? null;
     const partId = String(form.get("partId") ?? "");
-    const bucketId = String(form.get("planningBucketId") ?? initialBucket);
-    const initialMilestone = initial?.milestone?.id ?? "";
-    const milestoneId = String(form.get("milestoneId") ?? initialMilestone);
     // 리뷰어는 개발 업무만(계약 D3-a). 일반 업무로 바꾸면 같은 요청에서 비운다.
     const nextReviewers = reviewing ? reviewers : [];
     if (overlapping(assignees, nextReviewers).length) {
@@ -188,8 +166,6 @@ export function TaskEditor({
           priority,
           partId,
           ...(scope === "PERSONAL" ? {} : { assigneeIds: assignees }),
-          ...(bucketId !== initialBucket ? { planningBucketId: bucketId } : {}),
-          ...(milestoneId !== initialMilestone ? { milestoneId } : {}),
           ...(reviewersChanged ? { reviewerIds: nextReviewers } : {}),
           ...(size !== initialSize ? { size } : {}),
           ...(startDate !== initialStartDate
@@ -210,8 +186,6 @@ export function TaskEditor({
           status,
           assigneeIds: scope === "PERSONAL" ? [] : assignees,
           ...(partId ? { partId } : {}),
-          ...(bucketId ? { planningBucketId: bucketId } : {}),
-          ...(milestoneId ? { milestoneId } : {}),
           ...(nextReviewers.length ? { reviewerIds: nextReviewers } : {}),
           ...(size ? { size } : {}),
           ...(startDate ? { startDate } : {}),
@@ -408,38 +382,6 @@ export function TaskEditor({
               {project.parts.map((part) => (
                 <option key={part.id} value={part.id}>
                   {part.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        )}
-        {project && bucketChoices.length > 0 && (
-          <Field id={`${prefix}-bucket`} label="계획 버킷">
-            <Select
-              id={`${prefix}-bucket`}
-              name="planningBucketId"
-              defaultValue={initialBucket}
-            >
-              <option value="">없음</option>
-              {bucketChoices.map((bucket) => (
-                <option key={bucket.id} value={bucket.id}>
-                  {bucket.archived ? `${bucket.name} (보관)` : bucket.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        )}
-        {project && milestones.length > 0 && (
-          <Field id={`${prefix}-milestone`} label="마일스톤">
-            <Select
-              id={`${prefix}-milestone`}
-              name="milestoneId"
-              defaultValue={initial?.milestone?.id ?? ""}
-            >
-              <option value="">없음</option>
-              {milestones.map((milestone) => (
-                <option key={milestone.id} value={milestone.id}>
-                  {milestone.name}
                 </option>
               ))}
             </Select>

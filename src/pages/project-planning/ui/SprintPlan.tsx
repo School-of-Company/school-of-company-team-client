@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { projectQueries, type ProjectDetail } from "@/entities/project";
+import type { ProjectDetail } from "@/entities/project";
 import { sprintErrorMessage, type Sprint } from "@/entities/sprint";
 import { taskQueries, type TaskCard } from "@/entities/task";
 import { normalizeApiError } from "@/shared/api";
@@ -22,7 +22,7 @@ import { restorePlanFocus } from "../model/plan-focus";
 const DRAG_TYPE = "application/x-soc-task";
 
 /**
- * Sprint 계획: 왼쪽 원천(검토 필요·버킷)에서 오른쪽 Sprint 로 끌어 넣는다.
+ * Sprint 계획: 왼쪽 원천(검토 필요, 미완료 전체)에서 오른쪽 Sprint 로 끌어 넣는다.
  * 끌기 대신 행의 "넣기"·체크 후 "선택 넣기"·"빼기" 버튼으로도 같은 일을 한다(키보드).
  */
 export function SprintPlan({
@@ -38,10 +38,6 @@ export function SprintPlan({
   const pathname = usePathname();
   const search = useSearchParams();
   const source = search?.get("source") ?? "backlog";
-  const buckets = useQuery({
-    ...projectQueries.buckets(project.id),
-    enabled: manages,
-  });
   const candidates = useQuery({
     ...taskQueries.board(sourceParams(project.key, source), false),
     enabled: manages,
@@ -167,14 +163,6 @@ export function SprintPlan({
       : {};
   const sourceOptions = [
     { value: "backlog", label: "검토 필요" },
-    ...(buckets.data ?? [])
-      .filter((bucket) => !bucket.archived)
-      .sort((left, right) => left.position - right.position)
-      .map((bucket) => ({
-        value: `bucket:${bucket.id}`,
-        label: `버킷 ${bucket.name}`,
-      })),
-    { value: "no-bucket", label: "버킷 없음" },
     { value: "open", label: "미완료 전체" },
   ];
   const shownDone = scoped.data?.groups.reduce(

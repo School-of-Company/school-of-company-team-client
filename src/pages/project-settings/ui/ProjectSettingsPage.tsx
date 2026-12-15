@@ -18,17 +18,7 @@ import { normalizeApiError } from "@/shared/api";
 import { ProjectNav } from "@/widgets/project-nav";
 import { ErrorState, StaleNotice } from "@/shared/ui";
 
-const projectTabs = [
-  "보드",
-  "문서",
-  "스프린트",
-  "마일스톤",
-  "달력",
-  "링크",
-  "화이트보드",
-  "요구사항",
-  "설정",
-];
+const projectTabs = ["보드", "스프린트", "링크", "화이트보드", "설정"];
 
 /** 머리글(경로, 이미지와 이름), 프로젝트 탭 줄, 설정 본문을 실제와 같은 클래스로 잡는다. */
 export function ProjectSettingsSkeleton() {

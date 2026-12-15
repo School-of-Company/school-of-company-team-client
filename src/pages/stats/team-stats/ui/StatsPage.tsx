@@ -25,6 +25,7 @@ import { statsQueries } from "../api/stats";
 import {
   DEFAULT_RANGE,
   formatHours,
+  projectProgress,
   formatNumber,
   formatRate,
   isProjectNotFound,
@@ -191,19 +192,9 @@ function StatsBody({
           )}
           <FlowSection stats={data} />
           <SprintSection stats={data} />
-          {scope === "team" ? (
-            <>
-              <OpsSection stats={data} />
-              <ProjectSection projects={data.projects} />
-            </>
-          ) : (
-            <p className="planning-note">
-              장애, 배포, 프로젝트 진행은 팀 전체에서 봐요.
-            </p>
-          )}
+          {scope === "team" && <ProjectSection projects={data.projects} />}
           <p className="planning-note">
-            최대 1분 늦게 반영돼요. 비공개 원본 업무
-            {scope === "team" && "와 비공개 저장소 배포"}는 세지 않아요.
+            최대 1분 늦게 반영돼요. 비공개 원본 업무는 세지 않아요.
           </p>
         </div>
       )}
@@ -383,121 +374,53 @@ function SprintSection({ stats }: { readonly stats: TeamStats }) {
   );
 }
 
-function OpsSection({ stats }: { readonly stats: TeamStats }) {
-  const { ops } = stats;
-  return (
-    <Section title="운영">
-      {!ops ? (
-        <p className="planning-note">
-          장애와 배포는 조직 단위라 프로젝트를 고르면 안 보여요.
-        </p>
-      ) : (
-        <>
-          <dl className="stats-metrics">
-            <Metric
-              label="장애"
-              value={`${ops.incidentCount}건`}
-              help="이 기간에 시작한 장애 수"
-            />
-            <Metric
-              label="평균 완화 시간"
-              value={formatHours(ops.meanTimeToMitigateHours)}
-              detail="MTTM"
-              help="장애 시작부터 영향을 멈출 때까지 걸린 시간"
-            />
-            <Metric
-              label="평균 해결 시간"
-              value={formatHours(ops.meanTimeToResolveHours)}
-              detail="MTTR"
-              help="장애 시작부터 해결까지 걸린 시간"
-            />
-            <Metric
-              label="배포"
-              value={`${ops.deployCount}회`}
-              help="운영 환경에 성공한 배포 수"
-            />
-          </dl>
-          <div className="stats-charts">
-            <WeekBars
-              title="주별 장애"
-              weeks={ops.incidentsPerWeek}
-              unit="건"
-            />
-            <WeekBars title="주별 배포" weeks={ops.deploysPerWeek} unit="회" />
-          </div>
-        </>
-      )}
-    </Section>
-  );
-}
-
+/** 프로젝트별 업무 완료 수. 응답에 완료 수가 없으면 구역째 숨긴다. */
 function ProjectSection({
   projects,
 }: {
   readonly projects: TeamStats["projects"];
 }) {
+  const rows = (projects ?? []).flatMap((project) => {
+    const progress = projectProgress(project);
+    return progress ? [{ project, progress }] : [];
+  });
+  if (rows.length === 0) return null;
   return (
-    <Section
-      title="프로젝트 진행"
-      info="마일스톤에 묶인 업무 기준이라 마일스톤 화면과 숫자가 같아요."
-    >
-      {!projects ? (
-        <p className="planning-note">
-          이 조건에서는 프로젝트 진행을 불러오지 못했어요.
-        </p>
-      ) : projects.length === 0 ? (
-        <EmptyState title="진행 중인 프로젝트가 없어요" />
-      ) : (
-        <ul className="list">
-          {projects.map((project) => {
-            const { milestones } = project;
-            const percent = milestones.taskTotal
-              ? Math.floor((milestones.taskDone / milestones.taskTotal) * 100)
-              : 0;
-            return (
-              <li key={project.id} className="list-row stats-project-row">
-                <Link
-                  href={routes.projectMilestones(project.id)}
-                  className="list-row-main"
+    <Section title="프로젝트 진행">
+      <ul className="list">
+        {rows.map(({ project, progress: { done, total } }) => {
+          const percent = total ? Math.floor((done / total) * 100) : 0;
+          return (
+            <li key={project.id} className="list-row stats-project-row">
+              <Link href={routes.project(project.id)} className="list-row-main">
+                <span className="list-row-key">{project.key}</span>
+                <span className="list-row-title">{project.name}</span>
+              </Link>
+              <Badge>{stageLabels[project.stage]}</Badge>
+              <span className="planning-progress">
+                <span
+                  role="meter"
+                  aria-label={`${project.name} 업무 진행`}
+                  aria-valuemin={0}
+                  aria-valuemax={Math.max(1, total)}
+                  aria-valuenow={done}
+                  aria-valuetext={`${total}개 중 ${done}개 완료, ${percent}%`}
+                  className="planning-progress-track"
                 >
-                  <span className="list-row-key">{project.key}</span>
-                  <span className="list-row-title">{project.name}</span>
-                </Link>
-                <Badge>{stageLabels[project.stage]}</Badge>
-                <span className="stats-project-meta">
-                  마일스톤 {milestones.total}개, 진행 중 {milestones.inProgress}
-                  , 완료 {milestones.done}
-                  {milestones.delayed > 0 && (
-                    <Badge className="badge-red">
-                      지연 {milestones.delayed}
-                    </Badge>
-                  )}
-                </span>
-                <span className="planning-progress">
                   <span
-                    role="meter"
-                    aria-label={`${project.name} 마일스톤 업무 진행`}
-                    aria-valuemin={0}
-                    aria-valuemax={Math.max(1, milestones.taskTotal)}
-                    aria-valuenow={milestones.taskDone}
-                    aria-valuetext={`${milestones.taskTotal}개 중 ${milestones.taskDone}개 완료, ${percent}%`}
-                    className="planning-progress-track"
-                  >
-                    <span
-                      className="planning-progress-fill"
-                      style={{ transform: `scaleX(${percent / 100})` }}
-                    />
-                  </span>
-                  <span className="planning-progress-text tabular-nums">
-                    {milestones.taskDone}/{milestones.taskTotal}
-                    <span className="text-muted"> {percent}%</span>
-                  </span>
+                    className="planning-progress-fill"
+                    style={{ transform: `scaleX(${percent / 100})` }}
+                  />
                 </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                <span className="planning-progress-text tabular-nums">
+                  {done}/{total}
+                  <span className="text-muted"> {percent}%</span>
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </Section>
   );
 }

@@ -37,13 +37,13 @@ for (const [id, role, settingsVisible] of [
       settingsVisible,
     );
     assert.match(html, /href="\/projects\/project"/);
-    // Sprint·Milestone 은 조회 권한이 있으면 모두에게 보인다(관리 동작만 PM·헤드 어드민).
+    // Sprint 는 조회 권한이 있으면 모두에게 보인다(관리 동작만 PM, 헤드 어드민).
     assert.match(html, /href="\/projects\/project\/sprints"/);
-    assert.match(html, /href="\/projects\/project\/milestones"/);
     // 링크도 조회 권한이 있으면 모두에게 보인다(쓰기는 카드의 canEdit·canDelete).
     assert.match(html, /href="\/projects\/project\/links"/);
-    // 요구사항 탭도 조회 권한이 있으면 보인다(연락처·관리 동작은 서버가 PM·헤드 어드민에게만 준다).
-    assert.match(html, /href="\/projects\/project\/requirements"/);
+    // 없어진 탭(문서, 마일스톤, 달력, 요구사항)은 그리지 않는다.
+    for (const gone of ["docs", "milestones", "calendar", "requirements"])
+      assert.doesNotMatch(html, new RegExp(`/projects/project/${gone}"`));
   });
 }
 

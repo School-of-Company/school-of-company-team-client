@@ -1,5 +1,4 @@
 // 서버 계약: docs/spec/s10-whiteboard.md, s16-whiteboard-v2.md, s19-whiteboard-realtime.md(서버 저장소). 권한 판정은 서버가 하고 canEdit·canDelete 로 알려 준다.
-import type { KnowledgeSummary } from "@/entities/knowledge/@x/whiteboard";
 import type { TaskScope, TaskStatus } from "@/entities/task/@x/whiteboard";
 
 export type WhiteboardScope = "PROJECT" | "TEAM";
@@ -103,21 +102,14 @@ export type WhiteboardTaskLink = {
   readonly createdAt: string;
 };
 
-export type WhiteboardDocumentLink = {
-  readonly linkId: string;
-  readonly document: KnowledgeSummary;
-  readonly createdAt: string;
-};
-
 export type WhiteboardLinks = {
   readonly tasks: readonly WhiteboardTaskLink[];
-  readonly documents: readonly WhiteboardDocumentLink[];
 };
 
-/** 업무 합 문서. 서버가 화이트보드당 50개로 막는다(D16-8). */
+/** 서버가 화이트보드당 50개로 막는다(D16-8). */
 export const WHITEBOARD_LINK_LIMIT = 50;
 
-/** 업무·문서 상세에 실리는 연결된 화이트보드. */
+/** 업무 상세에 실리는 연결된 화이트보드. */
 export type WhiteboardRef = {
   readonly id: string;
   readonly title: string;

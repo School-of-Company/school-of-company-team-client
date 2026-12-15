@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { apiUrl, readSeed, signIn, type Tokens } from "./support";
 
 // Next.js(Cache Components)는 떠난 화면을 숨긴 채 남겨 둔다. 숨은 화면이 새 URL 의 쿼리
-// (`?milestone=`, `?task=`)로 대화상자를 열면 보이지 않는 모달이 문서 전체를 막는다(V-route-focus H1).
+// (`?task=`)로 대화상자를 열면 보이지 않는 모달이 문서 전체를 막는다(V-route-focus H1).
 const seed = readSeed();
 const unique = () => `${seed.run}-${Date.now().toString(36)}`;
 
@@ -49,31 +49,6 @@ async function expectBoardUsable(page: Page) {
     await page.evaluate(() => document.activeElement === document.body),
   ).toBe(false);
 }
-
-test("마일스톤 패널의 '보드에서 보기'로 가도 보드를 클릭·키보드로 조작할 수 있다", async ({
-  page,
-}) => {
-  const name = `숨김 ${unique()}`;
-  const milestone = await api<{ id: string }>(
-    "POST",
-    `/api/v1/projects/${seed.project.id}/milestones`,
-    seed.admin,
-    { name },
-  );
-  await signIn(page, seed.member.tokens);
-  await page.goto(`/projects/${seed.project.id}/milestones`);
-  await page.getByRole("button", { name: new RegExp(name) }).click();
-  const panel = page.getByRole("dialog", { name });
-  await expect(panel).toBeVisible();
-  await panel.getByRole("link", { name: "보드에서 보기" }).click();
-  await expect(page).toHaveURL(new RegExp(`milestone=${milestone.id}`));
-  await expect(page.getByRole("button", { name: "업무 등록" })).toBeVisible();
-  await expectBoardUsable(page);
-  // 뒤로가면 Milestone 목록으로 돌아오고, 패널은 다시 열리지 않는다(이동 전에 닫았으므로).
-  await page.goBack();
-  await expect(page).toHaveURL(/\/milestones/);
-  await expect(page.getByRole("dialog", { name })).toBeHidden();
-});
 
 test("업무 패널(?task=)이 열린 보드에서 다른 보드로 갔다가 돌아와도 숨은 보드가 패널을 열지 않는다", async ({
   page,

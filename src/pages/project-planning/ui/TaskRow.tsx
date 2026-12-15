@@ -3,7 +3,7 @@ import type { DragEvent, ReactNode } from "react";
 import { statusLabels, type TaskCard } from "@/entities/task";
 import { routes } from "@/shared/config";
 
-/** Sprint 화면의 한 줄 업무: 상태 · 키 · 제목, 아래 줄에 버킷·담당자. 끝에 동작 칸. */
+/** Sprint 화면의 한 줄 업무: 상태 · 키 · 제목, 아래 줄에 담당자. 끝에 동작 칸. */
 export function TaskRow({
   task,
   leading,
@@ -40,10 +40,9 @@ export function TaskRow({
           </Link>
           {task.blocked && <span className="plan-task-flag">막힘</span>}
         </span>
-        {(task.planningBucket || people) && (
+        {people && (
           <span className="plan-task-meta">
-            {task.planningBucket && <span>{task.planningBucket.name}</span>}
-            {people && <span>{people}</span>}
+            <span>{people}</span>
           </span>
         )}
       </span>

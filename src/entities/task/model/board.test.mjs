@@ -99,33 +99,10 @@ test("total uses unique server counts rather than duplicate or truncated lane ca
   );
 });
 
-test("lane drops change the bucket only between bucket lanes and never into archived buckets", () => {
-  const base = { archivedBuckets: ["B9"] };
-  assert.deepEqual(
-    laneDrop({ ...base, groupBy: "bucket", fromKey: "B1", toKey: "B1" }),
-    { allowed: true },
-  );
-  assert.deepEqual(
-    laneDrop({ ...base, groupBy: "bucket", fromKey: "B1", toKey: "B2" }),
-    { allowed: true, planningBucketId: "B2" },
-  );
-  assert.deepEqual(
-    laneDrop({ ...base, groupBy: "bucket", fromKey: "B1", toKey: null }),
-    { allowed: true, planningBucketId: "" },
-  );
-  assert.deepEqual(
-    laneDrop({ ...base, groupBy: "bucket", fromKey: null, toKey: "B9" }),
-    { allowed: false },
-  );
-  for (const groupBy of ["owner", "reviewer", "part"])
-    assert.deepEqual(
-      laneDrop({ ...base, groupBy, fromKey: "U1", toKey: "U2" }),
-      { allowed: false },
-    );
-  assert.deepEqual(
-    laneDrop({ ...base, groupBy: "owner", fromKey: "U1", toKey: "U1" }),
-    { allowed: true },
-  );
+test("lane drops are allowed only within the same lane", () => {
+  assert.equal(laneDrop({ fromKey: "U1", toKey: "U1" }), true);
+  assert.equal(laneDrop({ fromKey: "U1", toKey: "U2" }), false);
+  assert.equal(laneDrop({ fromKey: null, toKey: null }), true);
 });
 
 test("lane totals prefer server counts over truncated columns", () => {

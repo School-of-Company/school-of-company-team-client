@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { taskApi, type TaskScope, type TaskStatus } from "@/entities/task";
-import type { PlanningBucket, ProjectDetail } from "@/entities/project";
-import type { Milestone } from "@/entities/milestone";
+import type { ProjectDetail } from "@/entities/project";
 import { TaskEditor } from "@/features/edit-task";
 import {
   ImportIssueForm,
@@ -19,18 +18,12 @@ export function BoardCreateDialog({
   project,
   people,
   initialStatus,
-  initialBucketId,
-  buckets,
-  milestones = [],
   onClose,
   onCreated,
   onImported,
 }: {
   readonly scope: TaskScope;
   readonly initialStatus: TaskStatus;
-  readonly initialBucketId?: string;
-  readonly buckets: readonly PlanningBucket[];
-  readonly milestones?: readonly Milestone[];
   readonly project?: ProjectDetail;
   readonly people: readonly { readonly id: string; readonly name: string }[];
   readonly onClose: () => void;
@@ -125,9 +118,6 @@ export function BoardCreateDialog({
           <TaskEditor
             scope={scope}
             initialStatus={initialStatus}
-            initialBucketId={initialBucketId}
-            buckets={buckets}
-            milestones={milestones}
             project={project}
             candidates={people}
             onCancel={onClose}
