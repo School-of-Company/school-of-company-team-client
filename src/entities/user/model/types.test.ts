@@ -4,6 +4,7 @@ import {
   discordRequired,
   isHeadAdmin,
   userDestination,
+  visibleUsername,
   type User,
 } from "./types";
 
@@ -63,4 +64,10 @@ test("only GitHub accounts are told Discord is required", () => {
   };
   assert.equal(discordRequired(user), true);
   assert.equal(discordRequired(legacy), false);
+});
+
+test("GitHub 가입이 만든 gh-숫자 아이디는 화면에서 숨긴다", () => {
+  assert.equal(visibleUsername("gh-265669856"), null);
+  assert.equal(visibleUsername("admin"), "admin");
+  assert.equal(visibleUsername("gh-team"), "gh-team");
 });

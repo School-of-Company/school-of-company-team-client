@@ -3,7 +3,12 @@
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { avatarSrc, isHeadAdmin, type User } from "@/entities/user";
+import {
+  avatarSrc,
+  isHeadAdmin,
+  visibleUsername,
+  type User,
+} from "@/entities/user";
 import { AuthGuard } from "@/features/auth";
 import { normalizeApiError } from "@/shared/api";
 import { settledData, useLastData } from "@/shared/lib";
@@ -180,7 +185,9 @@ function MemberRow({
                 <Badge className="members-badge">헤드 어드민</Badge>
               )}
             </span>
-            <span className="members-username">{member.username}</span>
+            {visibleUsername(member.username) && (
+              <span className="members-username">{member.username}</span>
+            )}
             {self && !connectionColumn && member.connections && (
               <Connections value={member.connections} />
             )}

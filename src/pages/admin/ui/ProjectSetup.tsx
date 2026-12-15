@@ -8,7 +8,11 @@ import {
   type Project,
   type ProjectDetail,
 } from "@/entities/project";
-import { activeUsersQueryOptions, type UserSummary } from "@/entities/user";
+import {
+  activeUsersQueryOptions,
+  visibleUsername,
+  type UserSummary,
+} from "@/entities/user";
 import { RepositorySettings } from "@/features/project-integrations";
 import { settingsErrorMessage } from "@/features/project-settings";
 import { api, normalizeApiError } from "@/shared/api";
@@ -165,7 +169,10 @@ function ProjectTeamStep({
               }
             />
             <span className="min-w-0 wrap-anywhere">
-              {user.name} <span className="text-muted">({user.username})</span>
+              {user.name}
+              {visibleUsername(user.username) && (
+                <span className="text-muted"> ({user.username})</span>
+              )}
             </span>
           </label>
         ))}
@@ -179,7 +186,8 @@ function ProjectTeamStep({
             <option value="">미지정</option>
             {users.map((user) => (
               <option key={user.id} value={user.id}>
-                {user.name} ({user.username})
+                {user.name}
+                {visibleUsername(user.username) ? ` (${user.username})` : ""}
               </option>
             ))}
           </Select>

@@ -64,3 +64,11 @@ export function userDestination(
         : "/connect-discord";
   }
 }
+
+/**
+ * 화면에 보일 계정 아이디. GitHub 로 가입하면 서버가 `gh-<GitHub 숫자 ID>` 를 만들어 주는데,
+ * 사람이 읽을 수 없는 값이라 숨긴다(null). 직접 정한 아이디(예: admin)는 그대로 둔다.
+ */
+export function visibleUsername(username: string): string | null {
+  return /^gh-\d+$/.test(username) ? null : username;
+}
