@@ -6,6 +6,7 @@ import {
   PullRequestRow,
   reasonLabels,
   reasonTones,
+  snoozedLabel,
   unreadKeys,
   visibleSections,
   type Inbox,
@@ -101,7 +102,12 @@ function SectionView({
       <div className="inbox-section-header">
         <h2 id={id} className="task-group-title">
           {label}
-          <span className="task-group-count tabular-nums">{section.count}</span>
+          {/* 미룬 항목 보기에서 미룬 항목만 남은 섹션은 0 을 쓰지 않는다. */}
+          {section.count > 0 && (
+            <span className="task-group-count tabular-nums">
+              {section.count}
+            </span>
+          )}
           {section.newCount > 0 && (
             <span className="ui-badge badge-blue tabular-nums">
               새 {section.newCount}
@@ -241,7 +247,3 @@ function TaskItemRow({
     </li>
   );
 }
-
-/** "12월 21일까지 미룸" (날짜 문자열을 KST 날짜로 읽는다). */
-const snoozedLabel = (until: string) =>
-  `${formatDate(`${until}T00:00:00+09:00`, { year: undefined })}까지 미룸`;

@@ -88,18 +88,29 @@ test("groups follow rule order and items the screen does not know are left out",
   );
 });
 
-test("홈 확인 필요 패널은 인박스와 겹치는 규칙을 뺀다", () => {
+test("홈 확인 필요 패널은 인박스와 겹치는 규칙을 빼고, CI 실패는 내 PR 에 있는 것만 뺀다", () => {
+  const pr = (number: number) => ({
+    repositoryFullName: "acme/web",
+    number,
+    title: "",
+    url: "",
+    reviewerLogin: null,
+    reviewerUserId: null,
+  });
   const attention = {
     items: [
       item("OVERDUE", "a"),
       item("MERGED_NOT_DONE", "b"),
-      item("CI_FAILED", "c"),
+      { ...item("CI_FAILED", "mine"), pullRequest: pr(1) },
+      { ...item("CI_FAILED", "others"), pullRequest: pr(2) },
       item("SPRINT_ENDING", "d"),
     ],
     counts: {} as Attention["counts"],
   };
   assert.deepEqual(
-    withoutInboxRules(attention).items.map((entry) => entry.rule),
-    ["MERGED_NOT_DONE", "SPRINT_ENDING"],
+    withoutInboxRules(attention, new Set(["acme/web#1"])).items.map(
+      (entry) => entry.sprint?.id,
+    ),
+    ["b", "others", "d"],
   );
 });

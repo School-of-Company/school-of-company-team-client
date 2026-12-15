@@ -15,7 +15,7 @@ export {
   unreadKeys,
   visibleSections,
 } from "./model/sections";
-export { repoShortName, waitLabel } from "./model/format";
+export { repoShortName, snoozedLabel, waitLabel } from "./model/format";
 export { inboxSectionKinds } from "./model/types";
 export type {
   Inbox,

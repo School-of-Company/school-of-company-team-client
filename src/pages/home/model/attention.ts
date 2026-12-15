@@ -62,16 +62,36 @@ export const itemKey = (item: AttentionItem) =>
     item.pullRequest?.reviewerLogin,
   ].join(":");
 
-/** 인박스가 이미 보여 주는 규칙(마감, 막힘, CI 실패, 리뷰 대기). 홈의 확인 필요 패널은 나머지만 보인다. */
+/** 인박스가 늘 보여 주는 규칙(마감, 막힘, 리뷰 대기). */
 const inboxRules: ReadonlySet<AttentionRule> = new Set([
   "OVERDUE",
   "DUE_SOON",
   "BLOCKED_TOO_LONG",
-  "CI_FAILED",
   "REVIEW_OVERDUE",
 ]);
 
-export const withoutInboxRules = (attention: Attention): Attention => ({
+/** PR 한 건을 가리키는 키(저장소 이름 #번호). */
+export const pullRequestKey = (pr: {
+  readonly repositoryFullName: string;
+  readonly number: number;
+}) => `${pr.repositoryFullName}#${pr.number}`;
+
+/**
+ * 홈의 확인 필요 패널은 인박스와 겹치지 않는 것만 보인다. CI 실패는 인박스 '내 PR'(내가 연 PR)에 있는 PR 만 뺀다.
+ * 남이 연 PR 이 내 업무에 걸려 실패한 것은 인박스에 없어서 남긴다.
+ */
+export const withoutInboxRules = (
+  attention: Attention,
+  myPullRequests: ReadonlySet<string> = new Set(),
+): Attention => ({
   ...attention,
-  items: attention.items.filter((item) => !inboxRules.has(item.rule)),
+  items: attention.items.filter(
+    (item) =>
+      !inboxRules.has(item.rule) &&
+      !(
+        item.rule === "CI_FAILED" &&
+        item.pullRequest &&
+        myPullRequests.has(pullRequestKey(item.pullRequest))
+      ),
+  ),
 });

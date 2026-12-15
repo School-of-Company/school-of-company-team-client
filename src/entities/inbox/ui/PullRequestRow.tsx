@@ -42,7 +42,10 @@ export function PullRequestRow({
         rel="noopener noreferrer"
         className="list-row-main"
         onClick={onOpen}
-        onAuxClick={onOpen}
+        // 가운데 버튼(새 탭)만 연 것으로 본다. 오른쪽 클릭 메뉴는 읽음으로 바꾸지 않는다.
+        onAuxClick={(event) => {
+          if (event.button === 1) onOpen?.(event);
+        }}
       >
         <span className="inbox-new" aria-hidden={!isNew}>
           {isNew && <span className="sr-only">새 항목, </span>}

@@ -22,7 +22,11 @@ import {
 } from "@/shared/ui";
 import { normalizeApiError } from "@/shared/api";
 import { homeQueries, type ActiveSprint } from "../api/home";
-import { seoulToday, withoutInboxRules } from "../model/attention";
+import {
+  pullRequestKey,
+  seoulToday,
+  withoutInboxRules,
+} from "../model/attention";
 import { AttentionSection } from "./AttentionSection";
 import { InboxList } from "./InboxList";
 import { Panel } from "./parts";
@@ -102,7 +106,17 @@ function HomeContent({
         <>
           <AttentionSection
             user={user}
-            mine={withoutInboxRules(home.data.attention)}
+            mine={withoutInboxRules(
+              home.data.attention,
+              new Set(
+                (inbox.data?.sections ?? [])
+                  .filter((section) => section.kind === "MY_PULL_REQUESTS")
+                  .flatMap((section) => section.items)
+                  .flatMap((item) =>
+                    item.pullRequest ? [pullRequestKey(item.pullRequest)] : [],
+                  ),
+              ),
+            )}
             today={seoulToday(home.data.generatedAt)}
             now={Date.parse(home.data.generatedAt)}
           />
