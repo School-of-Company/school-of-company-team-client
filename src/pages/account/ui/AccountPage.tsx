@@ -16,6 +16,7 @@ import {
 import { AuthGuard, authErrorMessage, OAuthButton } from "@/features/auth";
 import { unlinkDiscord } from "../api/unlink-discord";
 import { ApiTokens, ApiTokensInfo } from "./ApiTokens";
+import { CalendarFeed, CalendarFeedInfo } from "./CalendarFeed";
 import { MyAgentActivity } from "./MyAgentActivity";
 import { normalizeApiError } from "@/shared/api";
 import {
@@ -313,6 +314,20 @@ function AccountContent({ user }: { readonly user: User }) {
             <ApiTokensInfo />
           </div>
           <ApiTokens />
+        </section>
+      )}
+      {userDestination(user) === "/" && (
+        <section
+          aria-labelledby="calendar-feed-title"
+          className="settings-card grid gap-4"
+        >
+          <div className="flex items-center gap-1">
+            <h2 id="calendar-feed-title" className="text-lg font-semibold">
+              캘린더 구독
+            </h2>
+            <CalendarFeedInfo />
+          </div>
+          <CalendarFeed />
         </section>
       )}
       {userDestination(user) === "/" && (

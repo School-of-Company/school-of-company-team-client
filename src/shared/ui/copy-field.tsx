@@ -34,6 +34,7 @@ export function CopyField({
         {multiline ? <Textarea rows={3} {...props} /> : <Input {...props} />}
         <Button
           variant="secondary"
+          aria-label={`${label} 복사`}
           onClick={() =>
             void navigator.clipboard.writeText(value).then(
               () => setCopied("ok"),
