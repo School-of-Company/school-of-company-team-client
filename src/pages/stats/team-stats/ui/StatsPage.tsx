@@ -296,7 +296,7 @@ function PullRequestSection({ stats }: { readonly stats: PullRequestStats }) {
   return (
     <Section
       title="PR"
-      info="업무에 연결된 PR만 세요. 비공개 저장소 PR은 내가 원본을 볼 수 있을 때만 세요."
+      info="프로젝트에 연결된 저장소의 PR을 세요. 내 통계는 그중 내가 연 PR만 세요. 비공개 저장소 PR은 내가 원본을 볼 수 있을 때만 세요."
     >
       <dl className="stats-metrics">
         <Metric

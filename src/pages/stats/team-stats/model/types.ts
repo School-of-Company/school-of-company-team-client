@@ -80,7 +80,7 @@ export type DurationStats = {
   readonly sampleCount: number;
 };
 
-/** s27 2.5. 업무에 연결된 PR 만 센다. */
+/** s27 2.5. 통계 범위의 프로젝트에 연결된 저장소의 PR 을 센다. 개인 통계는 그중 내가 연 PR 만이다. */
 export type PullRequestStats = {
   readonly mergedPerWeek: readonly WeekCount[];
   readonly mergedCount: number;
