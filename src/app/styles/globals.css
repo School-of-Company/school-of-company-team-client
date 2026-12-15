@@ -7161,3 +7161,32 @@ html:not([data-status-token]) .intake-boot-token {
   height: 1px;
   overflow: hidden;
 }
+
+/* 여러 날 막대: 같은 주 안에서 칸 경계를 넘어 이어 보이게 붙이고, 제목은 첫 칸에만 둔다. */
+.calendar-chip[data-cont] {
+  margin-left: -5px;
+  border-left-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  color: transparent;
+}
+.calendar-chip[data-open-end] {
+  margin-right: -5px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.calendar-lane-gap {
+  display: block;
+  height: calc(var(--text-xs) * 1.4 + 2px);
+}
+@media (max-width: 640px) {
+  .calendar-chip[data-cont] {
+    margin-left: -3px;
+  }
+  .calendar-chip[data-open-end] {
+    margin-right: -3px;
+  }
+  .calendar-lane-gap {
+    height: calc(0.625rem * 1.4);
+  }
+}

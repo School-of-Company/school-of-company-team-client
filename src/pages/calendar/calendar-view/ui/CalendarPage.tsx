@@ -35,6 +35,7 @@ import {
 import { ProjectHeading, ProjectHeadingSkeleton } from "@/widgets/project-nav";
 import {
   itemHref,
+  daySlots,
   itemsOn,
   kindLabel,
   monthGrid,
@@ -125,6 +126,7 @@ function Month({
   const [editing, setEditing] = useState<Editing | null>(null);
   const days = monthGrid(month);
   const items = useQuery(calendarQueries.range(days[0], days[41], projectId));
+  const slots = daySlots(items.data ?? [], days);
   const [year, monthNumber] = month.split("-").map(Number);
   const label = `${year}년 ${monthNumber}월`;
   const openItem = (item: CalendarItem) => {
@@ -192,7 +194,11 @@ function Month({
           ))}
           {days.map((date) => {
             const dayItems = itemsOn(items.data ?? [], date);
-            const extra = dayItems.length - CELL_LIMIT;
+            const daySlotList = slots.get(date) ?? [];
+            // 빈 줄 자리는 세지 않고, 칸에 다 못 보인 항목 수만 센다.
+            const shown = daySlotList.slice(0, CELL_LIMIT);
+            const extra =
+              dayItems.length - shown.filter((slot) => slot !== null).length;
             return (
               <div
                 key={date}
@@ -209,13 +215,23 @@ function Month({
                 >
                   {Number(date.slice(8))}
                 </button>
-                {dayItems.slice(0, CELL_LIMIT).map((item) => (
-                  <ItemChip
-                    key={`${item.kind}-${item.id}`}
-                    item={item}
-                    onOpen={openItem}
-                  />
-                ))}
+                {shown.map((slot, index) =>
+                  slot ? (
+                    <ItemChip
+                      key={`${slot.item.kind}-${slot.item.id}`}
+                      item={slot.item}
+                      onOpen={openItem}
+                      head={slot.head}
+                      tail={slot.tail}
+                    />
+                  ) : (
+                    <span
+                      key={`lane-${index}`}
+                      className="calendar-lane-gap"
+                      aria-hidden
+                    />
+                  ),
+                )}
                 {extra > 0 && (
                   <button
                     type="button"
@@ -285,10 +301,15 @@ function ItemChip({
   item,
   onOpen,
   wide = false,
+  head = true,
+  tail = true,
 }: {
   readonly item: CalendarItem;
   readonly onOpen: (item: CalendarItem) => void;
   readonly wide?: boolean;
+  /** 여러 날 막대의 이 주 첫 칸. 아니면 제목 없이 막대만 잇는다(화면 낭독기에는 숨긴다). */
+  readonly head?: boolean;
+  readonly tail?: boolean;
 }) {
   const href = itemHref(item);
   const text = (
@@ -305,6 +326,10 @@ function ItemChip({
     className: "calendar-chip",
     "data-kind": item.kind,
     "data-wide": wide || undefined,
+    "data-cont": !head || undefined,
+    "data-open-end": !tail || undefined,
+    "aria-hidden": !head || undefined,
+    tabIndex: head ? undefined : -1,
     "data-done":
       item.status === "DONE" || item.status === "CLOSED" || undefined,
     title: item.title,
