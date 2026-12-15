@@ -38,6 +38,10 @@ export function CalendarFeedInfo() {
       <span className="block">
         비공개 원본 업무는 제목 없이 비공개 업무로만 보여요.
       </span>
+      <span className="block">
+        구독 주소는 비밀번호처럼 다뤄 주세요. 주소가 새어 나간 것 같으면 다시
+        만들어 주세요.
+      </span>
     </InfoTip>
   );
 }
