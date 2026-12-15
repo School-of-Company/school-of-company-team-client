@@ -33,8 +33,11 @@ export type ReviewPullRequest = {
   readonly repositoryId: number;
   readonly repositoryFullName: string;
   readonly number: number;
+  /** 업무 링크 제목, PR 원본 제목, "#번호" 순서(서버가 정한다). */
   readonly title: string;
   readonly url: string;
+  /** 이 저장소를 연결한 프로젝트 중 내가 읽을 수 있는 것. 업무 링크로만 보이면 빈 배열. */
+  readonly projectIds: readonly string[];
   readonly draft: boolean;
   readonly ci: CiStatus;
   readonly openedAt: string | null;
@@ -95,6 +98,8 @@ export type InboxItem = {
     readonly lastAuthorName: string | null;
     readonly excerpt: string;
   } | null;
+  /** 미룬 항목이면 다시 나올 날짜(YYYY-MM-DD). `includeSnoozed=true` 일 때만 미룬 항목이 온다. */
+  readonly snoozedUntil?: string | null;
 };
 
 export type InboxSection = {

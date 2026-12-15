@@ -30,35 +30,60 @@ test("읽음은 키 목록을 POST /me/inbox/read 로 보낸다", async () => {
   });
 });
 
-test("미루기는 key 와 until 을, 해제는 until null 을 보낸다", async () => {
+test("미루기는 key 와 until 을, 해제는 unsnooze 로 key 를 보낸다", async () => {
   const calls = await capture(async () => {
     await inboxApi.snooze("attention:a", "2026-12-21");
-    await inboxApi.snooze("attention:a", null);
+    await inboxApi.unsnooze("attention:a");
   });
   assert.deepEqual(
     calls.map((call) => [call.url, JSON.parse(String(call.data))]),
     [
       ["/api/v1/me/inbox/snooze", { key: "attention:a", until: "2026-12-21" }],
-      ["/api/v1/me/inbox/snooze", { key: "attention:a", until: null }],
+      ["/api/v1/me/inbox/unsnooze", { key: "attention:a" }],
     ],
   );
 });
 
-test("팀 대기열은 프로젝트를 고를 때만 projectId 를 보내고 60초마다 다시 받는다", async () => {
+test("미룬 항목 보기는 includeSnoozed=true 로 따로 된 키에 받는다", async () => {
+  const plain = inboxQueries.inbox();
+  const snoozed = inboxQueries.inbox(true);
+  assert.notDeepEqual(plain.queryKey, snoozed.queryKey);
+  const calls = await capture(async () => {
+    // @ts-expect-error queryFn 컨텍스트는 쓰지 않는다
+    await plain.queryFn?.({});
+    // @ts-expect-error queryFn 컨텍스트는 쓰지 않는다
+    await snoozed.queryFn?.({});
+  });
+  assert.deepEqual(
+    calls.map((call) => [call.url, call.params]),
+    [
+      ["/api/v1/me/inbox", {}],
+      ["/api/v1/me/inbox", { includeSnoozed: true }],
+    ],
+  );
+});
+
+test("팀 대기열은 고른 필터만 projectId, repositoryId 로 보내고 60초마다 다시 받는다", async () => {
   const calls = await capture(async () => {
     const all = inboxQueries.teamReviews("");
     const one = inboxQueries.teamReviews("p1");
+    const repo = inboxQueries.teamReviews("p1", "123456");
+    const repoOnly = inboxQueries.teamReviews("", "123456");
     assert.equal(all.refetchInterval, 60_000);
-    // @ts-expect-error queryFn 컨텍스트는 쓰지 않는다
-    await all.queryFn?.({});
-    // @ts-expect-error queryFn 컨텍스트는 쓰지 않는다
-    await one.queryFn?.({});
+    for (const query of [all, one, repo, repoOnly])
+      // @ts-expect-error queryFn 컨텍스트는 쓰지 않는다
+      await query.queryFn?.({});
   });
   assert.deepEqual(
     calls.map((call) => [call.url, call.params]),
     [
       ["/api/v1/team/review-queue", {}],
       ["/api/v1/team/review-queue", { projectId: "p1" }],
+      [
+        "/api/v1/team/review-queue",
+        { projectId: "p1", repositoryId: "123456" },
+      ],
+      ["/api/v1/team/review-queue", { repositoryId: "123456" }],
     ],
   );
 });

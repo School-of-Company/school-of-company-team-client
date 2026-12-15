@@ -23,16 +23,19 @@ import { SnoozeDialog } from "./SnoozeDialog";
 /** 섹션은 서버 순서 그대로. 빈 섹션은 그리지 않는다(모두 비면 화면이 빈 상태를 그린다). */
 export function InboxList({
   inbox,
+  includeSnoozed = false,
   onOpenTask,
 }: {
   readonly inbox: Inbox;
+  /** 미룬 항목도 실린 조회(미룬 항목 보기). */
+  readonly includeSnoozed?: boolean;
   /** 데스크톱에서 업무를 옆 패널로 연다. 처리했으면 true. */
   readonly onOpenTask: (
     id: string,
     event: MouseEvent<HTMLAnchorElement>,
   ) => void;
 }) {
-  const actions = useInboxActions();
+  const actions = useInboxActions(includeSnoozed);
   const [snoozing, setSnoozing] = useState<{
     readonly key: string;
     readonly title: string;
@@ -54,6 +57,7 @@ export function InboxList({
             if (item.task) onOpenTask(item.task.id, event);
           }}
           onSnooze={(item, title) => setSnoozing({ key: item.key, title })}
+          onUnsnooze={(item) => actions.unsnooze(item.key)}
         />
       ))}
       {snoozing && (
@@ -78,6 +82,7 @@ function SectionView({
   onReadAll,
   onOpen,
   onSnooze,
+  onUnsnooze,
 }: {
   readonly section: InboxSection;
   readonly label: string;
@@ -88,6 +93,7 @@ function SectionView({
     item: InboxItem,
   ) => (event: MouseEvent<HTMLAnchorElement>) => void;
   readonly onSnooze: (item: InboxItem, title: string) => void;
+  readonly onUnsnooze: (item: InboxItem) => void;
 }) {
   const id = useId();
   return (
@@ -115,7 +121,21 @@ function SectionView({
       <ul className="list">
         {section.items.map((item) => {
           const title = item.pullRequest?.title ?? item.task?.title ?? item.key;
-          const snooze = (
+          const snooze = item.snoozedUntil ? (
+            <>
+              <span className="tabular-nums">
+                {snoozedLabel(item.snoozedUntil)}
+              </span>
+              <Button
+                variant="ghost"
+                className="ui-button-sm"
+                aria-label={`${title} 미루기 풀기`}
+                onClick={() => onUnsnooze(item)}
+              >
+                미루기 풀기
+              </Button>
+            </>
+          ) : (
             <IconButton
               variant="ghost"
               className="inbox-snooze"
@@ -134,6 +154,7 @@ function SectionView({
               at={item.at}
               now={now}
               isNew={item.isNew}
+              snoozed={!!item.snoozedUntil}
               onOpen={onOpen(item)}
               actions={snooze}
             />
@@ -171,7 +192,11 @@ function TaskItemRow({
   const task = item.task!;
   const comments = item.comments;
   return (
-    <li className="list-row inbox-row" data-new={item.isNew || undefined}>
+    <li
+      className="list-row inbox-row"
+      data-new={item.isNew || undefined}
+      data-snoozed={item.snoozedUntil ? true : undefined}
+    >
       <Link
         href={routes.task(task.id)}
         className="list-row-main"
@@ -216,3 +241,7 @@ function TaskItemRow({
     </li>
   );
 }
+
+/** "12월 21일까지 미룸" (날짜 문자열을 KST 날짜로 읽는다). */
+const snoozedLabel = (until: string) =>
+  `${formatDate(`${until}T00:00:00+09:00`, { year: undefined })}까지 미룸`;

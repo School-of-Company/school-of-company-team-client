@@ -4,9 +4,9 @@ import {
   inboxNewCount,
   markedRead,
   snoozeDates,
-  snoozedAway,
   unreadKeys,
   visibleSections,
+  withSnooze,
 } from "./sections";
 import type { Inbox, InboxItem, InboxSectionKind } from "./types";
 
@@ -91,15 +91,39 @@ test("읽으면 new 가 꺼지고, 새 댓글과 새로 맡은 업무는 사라�
   assert.equal(comments.count, 0);
 });
 
-test("미루면 항목이 빠지고 미룬 수가 는다", () => {
-  const next = snoozedAway(inbox, "attention:a");
+test("기본 조회에서 미루면 항목이 빠지고 미룬 수가 는다", () => {
+  const next = withSnooze(inbox, "attention:a", "2026-12-21", false);
   assert.deepEqual(
     next.sections[2]!.items.map((entry) => entry.key),
     ["attention:b"],
   );
   assert.equal(next.sections[2]!.newCount, 0);
   assert.equal(next.snoozedCount, 1);
-  assert.equal(snoozedAway(inbox, "none").snoozedCount, 0);
+  assert.equal(withSnooze(inbox, "none", "2026-12-21", false).snoozedCount, 0);
+});
+
+test("미룬 항목을 싣는 조회는 제자리에 날짜를 달고, 개수에서는 뺀다. 풀면 되돌린다", () => {
+  const snoozed = withSnooze(inbox, "attention:a", "2026-12-21", true);
+  const attention = snoozed.sections[2]!;
+  assert.deepEqual(
+    attention.items.map((entry) => [entry.key, entry.snoozedUntil ?? null]),
+    [
+      ["attention:a", "2026-12-21"],
+      ["attention:b", null],
+    ],
+  );
+  assert.equal(attention.count, 1);
+  assert.equal(attention.newCount, 0);
+  assert.equal(snoozed.snoozedCount, 1);
+  // 읽음도 미룬 항목을 개수에 넣지 않는다.
+  assert.equal(markedRead(snoozed, ["attention:b"]).sections[2]!.count, 1);
+  const back = withSnooze(snoozed, "attention:a", null, true);
+  assert.equal(back.sections[2]!.items[0]!.snoozedUntil, null);
+  assert.equal(back.sections[2]!.count, 2);
+  assert.equal(back.sections[2]!.newCount, 1);
+  assert.equal(back.snoozedCount, 0);
+  // 미루지 않은 항목을 풀어도 미룬 수는 그대로다.
+  assert.equal(withSnooze(inbox, "attention:b", null, true).snoozedCount, 0);
 });
 
 test("미루기 날짜는 KST 기준 내일, 다음 주 월요일, 내일~90일", () => {

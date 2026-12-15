@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Suspense, useState, type MouseEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { inboxQueries, visibleSections, type Inbox } from "@/entities/inbox";
 import type { User } from "@/entities/user";
@@ -51,7 +52,9 @@ function HomeContent({
   readonly Detail?: BoardDetailComponent;
 }) {
   // 일시 장애면 마지막 내용을 두고, 권한·존재 오류(4xx)면 바로 비운다(볼 수 없게 된 PR 이 남지 않게).
-  const inbox = useKeptQuery(useQuery(inboxQueries.inbox()));
+  // `?snoozed=1`: 미룬 항목도 제자리에 보이고 미루기를 풀 수 있다.
+  const includeSnoozed = useSearchParams()?.get("snoozed") === "1";
+  const inbox = useKeptQuery(useQuery(inboxQueries.inbox(includeSnoozed)));
   // 인박스에 없는 것만 아래에 둔다: 진행 중 스프린트, 인박스 밖 확인 필요 규칙(PM 프로젝트 범위 포함).
   const home = useQuery(homeQueries.mine());
   const [selected, setSelected] = useState<string | null>(null);
@@ -70,7 +73,11 @@ function HomeContent({
   };
   return (
     <div className="my-work">
-      <HomeHeader inbox={settledData(inbox)} failed={inbox.isError} />
+      <HomeHeader
+        inbox={settledData(inbox)}
+        failed={inbox.isError}
+        includeSnoozed={includeSnoozed}
+      />
       <QueryState
         query={inbox}
         isEmpty={(data) => visibleSections(data).length === 0}
@@ -83,7 +90,13 @@ function HomeContent({
         skeleton={<ListSkeleton label="내 할 일을 불러오는 중" rows={4} />}
         errorMessage={(error) => normalizeApiError(error).message}
       >
-        {(data) => <InboxList inbox={data} onOpenTask={openTask} />}
+        {(data) => (
+          <InboxList
+            inbox={data}
+            includeSnoozed={includeSnoozed}
+            onOpenTask={openTask}
+          />
+        )}
       </QueryState>
       {home.data && (
         <>
@@ -183,24 +196,37 @@ function subtitle(inbox: Inbox | undefined, failed: boolean) {
 function HomeHeader({
   inbox,
   failed = false,
+  includeSnoozed = false,
 }: {
   readonly inbox?: Inbox;
   readonly failed?: boolean;
+  readonly includeSnoozed?: boolean;
 }) {
   return (
     <PageHeader
       title="내 할 일"
       subtitle={subtitle(inbox, failed)}
       actions={
-        <Link
-          href={`${routes.me}?create=1`}
-          className="ui-button ui-button-primary"
-        >
-          <span>
-            <Icon name="plus" />
-            업무 등록
-          </span>
-        </Link>
+        <>
+          {(includeSnoozed || (inbox?.snoozedCount ?? 0) > 0) && (
+            <Link
+              href={includeSnoozed ? routes.home : `${routes.home}?snoozed=1`}
+              className="ui-button ui-button-ghost"
+              aria-pressed={includeSnoozed}
+            >
+              <span>미룬 항목 보기</span>
+            </Link>
+          )}
+          <Link
+            href={`${routes.me}?create=1`}
+            className="ui-button ui-button-primary"
+          >
+            <span>
+              <Icon name="plus" />
+              업무 등록
+            </span>
+          </Link>
+        </>
       }
     />
   );

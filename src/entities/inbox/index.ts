@@ -11,7 +11,7 @@ export {
   reasonTones,
   sectionLabels,
   snoozeDates,
-  snoozedAway,
+  withSnooze,
   unreadKeys,
   visibleSections,
 } from "./model/sections";

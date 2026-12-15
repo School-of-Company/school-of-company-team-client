@@ -1717,6 +1717,10 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
 .inbox-row .list-row-key {
   min-width: 0;
 }
+/* 미룬 항목 보기에서 미룬 항목: 제자리에 두고 흐리게. */
+.inbox-row[data-snoozed] .list-row-main {
+  opacity: 0.6;
+}
 .inbox-people {
   max-width: 14rem;
   overflow: hidden;

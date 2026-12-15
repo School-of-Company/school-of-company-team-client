@@ -12,6 +12,7 @@ export function PullRequestRow({
   at,
   now,
   isNew = false,
+  snoozed = false,
   onOpen,
   extra,
   actions,
@@ -22,13 +23,19 @@ export function PullRequestRow({
   readonly at?: string | null;
   readonly now: number;
   readonly isNew?: boolean;
+  /** 미룬 항목(미룬 항목 보기에서만). 흐리게 그린다. */
+  readonly snoozed?: boolean;
   readonly onOpen?: (event: MouseEvent<HTMLAnchorElement>) => void;
   readonly extra?: ReactNode;
   readonly actions?: ReactNode;
 }) {
   const since = at ?? pr.openedAt;
   return (
-    <li className="list-row inbox-row" data-new={isNew || undefined}>
+    <li
+      className="list-row inbox-row"
+      data-new={isNew || undefined}
+      data-snoozed={snoozed || undefined}
+    >
       <a
         href={pr.url}
         target="_blank"

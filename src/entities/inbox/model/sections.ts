@@ -2,6 +2,7 @@ import { addDays, todayIso, weekday } from "@/shared/lib";
 import {
   inboxSectionKinds,
   type Inbox,
+  type InboxItem,
   type InboxReason,
   type InboxSection,
   type InboxSectionKind,
@@ -72,6 +73,19 @@ export const unreadKeys = (section: InboxSection) =>
     .map((item) => item.key)
     .slice(0, 200);
 
+const isSnoozed = (item: InboxItem) => !!item.snoozedUntil;
+
+/** 섹션 개수는 미룬 항목을 빼고 센다(미룬 항목을 싣는 조회에서도 서버와 같다). */
+const counted = (section: InboxSection, items: readonly InboxItem[]) => {
+  const active = items.filter((item) => !isSnoozed(item));
+  return {
+    ...section,
+    items,
+    count: active.length,
+    newCount: active.filter((item) => item.isNew).length,
+  };
+};
+
 /** 읽음 직후 화면: 키의 new 표시를 끈다. 새 댓글과 새로 맡은 업무는 읽으면 사라진다(D27-h). */
 export function markedRead(inbox: Inbox, keys: readonly string[]): Inbox {
   const read = new Set(keys);
@@ -86,33 +100,40 @@ export function markedRead(inbox: Inbox, keys: readonly string[]): Inbox {
         .map((item) =>
           read.has(item.key) ? { ...item, isNew: false, readAt: at } : item,
         );
-      return {
-        ...section,
-        items,
-        count: items.length,
-        newCount: items.filter((item) => item.isNew).length,
-      };
+      return counted(section, items);
     }),
   };
 }
 
-/** 미룬 직후 화면: 항목을 빼고 미룬 수를 늘린다(D27-i). */
-export function snoozedAway(inbox: Inbox, key: string): Inbox {
-  let removed = 0;
+/**
+ * 미루기 직후 화면(D27-i). 기본 조회는 항목을 빼고, 미룬 항목을 싣는 조회(`keep`)는 제자리에 두고 날짜만 단다.
+ * `until`이 null 이면 미루기를 푼 것이다. 미룬 수는 상태가 바뀐 항목 수만큼 바꾼다.
+ */
+export function withSnooze(
+  inbox: Inbox,
+  key: string,
+  until: string | null,
+  keep: boolean,
+): Inbox {
+  let delta = 0;
   const sections = inbox.sections.map((section) => {
-    const items = section.items.filter((item) => item.key !== key);
-    removed += section.items.length - items.length;
-    return {
-      ...section,
-      items,
-      count: items.length,
-      newCount: items.filter((item) => item.isNew).length,
-    };
+    const target = section.items.find((item) => item.key === key);
+    if (!target) return section;
+    const was = isSnoozed(target);
+    if (!was && until) delta = 1;
+    if (was && !until) delta = -1;
+    const items =
+      until && !keep
+        ? section.items.filter((item) => item.key !== key)
+        : section.items.map((item) =>
+            item.key === key ? { ...item, snoozedUntil: until } : item,
+          );
+    return counted(section, items);
   });
   return {
     ...inbox,
     sections,
-    snoozedCount: inbox.snoozedCount + (removed > 0 ? 1 : 0),
+    snoozedCount: Math.max(0, inbox.snoozedCount + delta),
   };
 }
 
