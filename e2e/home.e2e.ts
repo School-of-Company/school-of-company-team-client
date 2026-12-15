@@ -322,6 +322,20 @@ test("모두 읽음은 섹션의 새 표시를 끄고, 미루면 항목이 빠�
   expect((await snooze).postDataJSON()).toMatchObject({ until: seoul(1) });
   await expect(attention.getByText(titles.dueTomorrow)).toHaveCount(0);
   await expect(page.getByText(/미룬 항목 1개/)).toBeVisible();
+  // 미룬 항목 보기에서는 제자리에 보이고, 풀면 기본 화면에 돌아온다.
+  await page.getByRole("link", { name: "미룬 항목 보기" }).click();
+  await expect(page).toHaveURL(/snoozed=1/);
+  const unsnooze = page.waitForRequest((request) =>
+    request.url().endsWith("/api/v1/me/inbox/unsnooze"),
+  );
+  await attention
+    .getByRole("button", { name: `${titles.dueTomorrow} 미루기 풀기` })
+    .click();
+  expect((await unsnooze).postDataJSON()).toEqual({
+    key: expect.stringMatching(/^attention:/),
+  });
+  await page.getByRole("link", { name: "미룬 항목 보기" }).click();
+  await expect(attention.getByText(titles.dueTomorrow)).toBeVisible();
 });
 
 test("project scope lists unassigned high priority work and hides personal tasks", async ({
