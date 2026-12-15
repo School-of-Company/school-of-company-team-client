@@ -9,6 +9,7 @@ import {
   taskKeys,
   taskQueries,
   type TaskSize,
+  type UpdateTask,
 } from "@/entities/task";
 import { sprintKeys } from "@/entities/sprint";
 import { projectQueries } from "@/entities/project";
@@ -97,6 +98,21 @@ export function useTaskDetail(taskId: string) {
       if (problem.status === 403 || problem.status === 404) setDenied(cause);
     },
   });
+  // 우선순위, 시작일, 마감일처럼 상세에서 바로 바꾸는 단일 필드 수정.
+  const changeField = useMutation({
+    /** label 은 조사까지 붙인 이름(예: "우선순위를"). */
+    mutationFn: ({ body }: { body: UpdateTask; label: string }) =>
+      taskApi.update(taskId, body),
+    onSuccess: async (_data, { label }) => {
+      toast(`${label} 변경했어요.`, "success");
+      await client.invalidateQueries({ queryKey: taskKeys.all });
+    },
+    onError: (cause) => {
+      const problem = normalizeApiError(cause);
+      toast(problem.message, "error");
+      if (problem.status === 403 || problem.status === 404) setDenied(cause);
+    },
+  });
   const assignees = useQuery({
     ...activeUsersQueryOptions(),
     enabled: task.data?.scope === "TEAM" && !denied,
@@ -150,5 +166,6 @@ export function useTaskDetail(taskId: string) {
     changeBucket,
     changeSize,
     changeMilestone,
+    changeField,
   };
 }

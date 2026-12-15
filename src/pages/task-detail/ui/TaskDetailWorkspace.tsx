@@ -51,6 +51,7 @@ export function TaskDetailWorkspace({
     changeBucket,
     changeSize,
     changeMilestone,
+    changeField,
   } = useTaskDetail(taskId);
   const remove = useMutation({
     mutationFn: () => taskApi.delete(taskId),
@@ -141,6 +142,10 @@ export function TaskDetailWorkspace({
             onMilestone={(milestoneId) => {
               if (!changeMilestone.isPending)
                 changeMilestone.mutate(milestoneId);
+            }}
+            fieldPending={changeField.isPending}
+            onField={(body, label) => {
+              if (!changeField.isPending) changeField.mutate({ body, label });
             }}
           />
           <TaskDescription task={data} />
