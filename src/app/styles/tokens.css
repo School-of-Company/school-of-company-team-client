@@ -15,11 +15,10 @@
   --gray-6: #d1d6db;
   --gray-7: #c1c8cf;
   --gray-8: #b0b8c1;
-  --gray-9: #8b95a1;
-  --gray-10: #6b7684;
+  --gray-9: #798492;
+  --gray-10: #586471;
   --gray-11: #4e5968;
   --gray-12: #191f28;
-  --gray-800: #333d4b;
 
   /* Brand pink. Logo colours are decoration only; -9 is the accessible action colour. */
   --pink-3: #fff0f3;
@@ -93,6 +92,7 @@
 
   /* Space: 4px grid. */
   --space-1: 4px;
+  --space-1-5: 6px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
@@ -112,6 +112,9 @@
   /* Sizes */
   --control-sm: 32px;
   --control-md: 38px;
+  --control-input: 42px;
+  --list-row-height: 52px;
+  --badge-height: 22px;
   --control-lg: 48px;
   --control-touch: 44px;
   --icon-sm: 12px; /* 칩 안 아이콘 */
@@ -179,11 +182,10 @@
   --gray-6: #4d4d59;
   --gray-7: #55555f;
   --gray-8: #62626d;
-  --gray-9: #7e7e87;
-  --gray-10: #9e9ea4; /* 6.6:1 on gray-1 */
+  --gray-9: #90909b;
+  --gray-10: #b4b4be;
   --gray-11: #c3c3c6;
   --gray-12: #ffffff;
-  --gray-800: #e4e4e5;
 
   --pink-3: #331a21;
   --pink-4: #44202b;

@@ -88,7 +88,7 @@ export function EmptyState({
 export function ListSkeleton({
   label = "불러오는 중",
   rows = 4,
-  rowClassName = "h-12",
+  rowClassName = "h-[var(--list-row-height)]",
 }: {
   readonly label?: string;
   readonly rows?: number;
