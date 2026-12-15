@@ -9,6 +9,7 @@ import { isHeadAdmin, type User } from "@/entities/user";
 import { AuthGuard } from "@/features/auth";
 import { AdminSettings } from "./AdminSettings";
 import { AgentAdmin } from "./AgentAdmin";
+import { AdminTools } from "./AdminTools";
 import {
   ErrorState,
   PageHeader,
@@ -67,6 +68,7 @@ function AdminContent({ user }: { readonly user: User }) {
               { id: "users", label: "사용자 관리" },
               { id: "integrations", label: "연동" },
               { id: "agent", label: "에이전트" },
+              { id: "tools", label: "도구" },
             ].map((item) => ({
               href: `/admin?tab=${item.id}`,
               label: item.label,
@@ -79,6 +81,8 @@ function AdminContent({ user }: { readonly user: User }) {
         <CreateProjectForm onSaved={refresh} />
       ) : tab === "agent" ? (
         <AgentAdmin />
+      ) : tab === "tools" ? (
+        <AdminTools />
       ) : (
         <AdminSettings
           user={user}

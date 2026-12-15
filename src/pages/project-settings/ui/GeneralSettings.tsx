@@ -17,7 +17,7 @@ import {
   validateProjectForm,
 } from "@/features/project-settings";
 import { normalizeApiError } from "@/shared/api";
-import { Button, Input, Select, Textarea } from "@/shared/ui";
+import { Button, Checkbox, Input, Select, Textarea } from "@/shared/ui";
 import type { SettingsProps } from "../model/props";
 import { Panel, SettingsField } from "./Panel";
 import { useUnsavedChanges } from "./UnsavedChanges";
@@ -29,6 +29,8 @@ type Values = {
   readonly stage: ProjectStage;
   readonly kind: ProjectKind;
   readonly workflow: ProjectWorkflow;
+  readonly prMergeCompletes: boolean;
+  readonly prReviewMoves: boolean;
 };
 
 const valuesOf = (project: ProjectDetail): Values => ({
@@ -38,6 +40,8 @@ const valuesOf = (project: ProjectDetail): Values => ({
   stage: project.stage,
   kind: project.kind,
   workflow: project.workflow,
+  prMergeCompletes: project.prMergeCompletes ?? true,
+  prReviewMoves: project.prReviewMoves ?? true,
 });
 
 const same = (left: Values, right: Values) =>
@@ -212,6 +216,30 @@ export function GeneralSettings({ project, user, onSaved }: SettingsProps) {
                 </option>
               ))}
             </Select>
+          </SettingsField>
+          <SettingsField
+            id="project-pr-merge-completes"
+            label="머지하면 완료"
+            info="업무를 닫는 PR이 기본 브랜치로 머지되면 그 업무를 완료로 옮겨요."
+          >
+            <Checkbox
+              id="project-pr-merge-completes"
+              checked={values.prMergeCompletes}
+              onChange={(event) =>
+                set("prMergeCompletes", event.target.checked)
+              }
+            />
+          </SettingsField>
+          <SettingsField
+            id="project-pr-review-moves"
+            label="리뷰 준비되면 리뷰로"
+            info="PR이 열리거나 리뷰 준비가 되면 연결된 개발 업무를 리뷰로 옮겨요."
+          >
+            <Checkbox
+              id="project-pr-review-moves"
+              checked={values.prReviewMoves}
+              onChange={(event) => set("prReviewMoves", event.target.checked)}
+            />
           </SettingsField>
         </fieldset>
       </Panel>

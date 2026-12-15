@@ -14,6 +14,8 @@ export type UpdateProjectRequest = {
   readonly stage?: ProjectStage;
   readonly kind?: ProjectKind;
   readonly workflow?: ProjectWorkflow;
+  readonly prMergeCompletes?: boolean;
+  readonly prReviewMoves?: boolean;
 };
 
 export function useUpdateProject(
