@@ -2,17 +2,9 @@
 
 import Link from "next/link";
 import { Suspense, useState, type MouseEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ReviewRequestList,
-  priorityLabels,
-  statusLabels,
-  taskQueries,
-  taskStatuses,
-  type TaskCard,
-  type TaskStatus,
-} from "@/entities/task";
-import { projectQueries } from "@/entities/project";
+import { inboxQueries, visibleSections, type Inbox } from "@/entities/inbox";
 import type { User } from "@/entities/user";
 import { AuthGuard } from "@/features/auth";
 import {
@@ -20,22 +12,26 @@ import {
   type BoardDetailComponent,
 } from "@/widgets/kanban-board";
 import { routes } from "@/shared/config";
-import { formatDate, useLastData } from "@/shared/lib";
+import { formatDate, settledData, useKeptQuery } from "@/shared/lib";
 import {
   EmptyState,
-  ErrorState,
   Icon,
   ListSkeleton,
   PageHeader,
-  SegmentedLinks,
+  QueryState,
 } from "@/shared/ui";
 import { normalizeApiError } from "@/shared/api";
-import { homeQueries, type ActiveSprint, type Home } from "../api/home";
-import { dueLabel, seoulToday } from "../model/attention";
+import { homeQueries, type ActiveSprint } from "../api/home";
+import {
+  pullRequestKey,
+  seoulToday,
+  withoutInboxRules,
+} from "../model/attention";
 import { AttentionSection } from "./AttentionSection";
-import { Panel, RetryNote } from "./parts";
+import { InboxList } from "./InboxList";
+import { Panel } from "./parts";
 
-/** 내 업무(목록 보기). 보드 보기는 /me 이고 두 화면이 같은 머리글을 쓴다. */
+/** 내 할 일(인박스). 맡은 업무 전체는 /me 보드에 있다. */
 export function HomePage({
   Detail,
 }: {
@@ -59,13 +55,14 @@ function HomeContent({
   readonly user: User;
   readonly Detail?: BoardDetailComponent;
 }) {
+  // 일시 장애면 마지막 내용을 두고, 권한·존재 오류(4xx)면 바로 비운다(볼 수 없게 된 PR 이 남지 않게).
+  // `?snoozed=1`: 미룬 항목도 제자리에 보이고 미루기를 풀 수 있다.
+  const includeSnoozed = useSearchParams()?.get("snoozed") === "1";
+  const inbox = useKeptQuery(useQuery(inboxQueries.inbox(includeSnoozed)));
+  // 인박스에 없는 것만 아래에 둔다: 진행 중 스프린트, 인박스 밖 확인 필요 규칙(PM 프로젝트 범위 포함).
   const home = useQuery(homeQueries.mine());
-  // 일시 장애면 60초까지만 마지막 내용을 두고, 권한·존재 오류(4xx)면 바로 비운다.
-  const { data, stale } = useLastData(home);
-  const board = useQuery(taskQueries.board("", true));
-  const projects = useQuery(projectQueries.list());
   const [selected, setSelected] = useState<string | null>(null);
-  const open = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+  const openTask = (id: string, event: MouseEvent<HTMLAnchorElement>) => {
     if (
       !Detail ||
       event.metaKey ||
@@ -80,54 +77,63 @@ function HomeContent({
   };
   return (
     <div className="my-work">
-      <HomeHeader date={data?.generatedAt} />
-      {stale && (
-        <RetryNote
-          role="status"
-          message="최신 정보를 불러오지 못해 마지막으로 받은 내용을 보여 줘요."
-          onRetry={() => void home.refetch()}
-        />
-      )}
-      {/* 홈, 내 업무, 확인 필요 범위(프로젝트 목록)를 모두 받은 뒤 한 번에 그린다. 따로 그리면 늦게 온 구역이 아래를 민다. */}
-      {home.isPending || board.isPending || projects.isPending ? (
-        <HomeBodySkeleton />
-      ) : home.isError && !data ? (
-        <ErrorState
-          title="최신 정보를 불러오지 못했어요"
-          description={normalizeApiError(home.error).message}
-          onRetry={() => void home.refetch()}
-        />
-      ) : (
-        data && (
-          <>
-            <Highlights data={data} user={user} />
-            <MyTasks
-              tasks={
-                board.data?.groups.flatMap((group) =>
-                  Object.values(group.columns).flat(),
-                ) ?? []
-              }
-              pending={board.isPending}
-              error={board.isError ? board.error : null}
-              onRetry={() => void board.refetch()}
-              today={seoulToday(data.generatedAt)}
-              onOpen={open}
-            />
-            {data.activeSprints.length > 0 && (
-              <Panel
-                id="home-sprints"
-                title="진행 중 스프린트"
-                meta={`${data.activeSprints.length}개`}
-              >
-                <ul className="list">
-                  {data.activeSprints.map((sprint) => (
-                    <SprintRow key={sprint.id} sprint={sprint} />
-                  ))}
-                </ul>
-              </Panel>
+      <HomeHeader
+        inbox={settledData(inbox)}
+        failed={inbox.isError}
+        includeSnoozed={includeSnoozed}
+      />
+      <QueryState
+        query={inbox}
+        isEmpty={(data) => visibleSections(data).length === 0}
+        empty={
+          <EmptyState
+            title="지금 할 일이 없어요"
+            description="리뷰 요청, 새 댓글, 새로 맡은 업무가 생기면 여기에 보여요."
+          />
+        }
+        skeleton={<ListSkeleton label="내 할 일을 불러오는 중" rows={4} />}
+        errorMessage={(error) => normalizeApiError(error).message}
+      >
+        {(data) => (
+          <InboxList
+            inbox={data}
+            includeSnoozed={includeSnoozed}
+            onOpenTask={openTask}
+          />
+        )}
+      </QueryState>
+      {home.data && (
+        <>
+          <AttentionSection
+            user={user}
+            mine={withoutInboxRules(
+              home.data.attention,
+              new Set(
+                (inbox.data?.sections ?? [])
+                  .filter((section) => section.kind === "MY_PULL_REQUESTS")
+                  .flatMap((section) => section.items)
+                  .flatMap((item) =>
+                    item.pullRequest ? [pullRequestKey(item.pullRequest)] : [],
+                  ),
+              ),
             )}
-          </>
-        )
+            today={seoulToday(home.data.generatedAt)}
+            now={Date.parse(home.data.generatedAt)}
+          />
+          {home.data.activeSprints.length > 0 && (
+            <Panel
+              id="home-sprints"
+              title="진행 중 스프린트"
+              meta={`${home.data.activeSprints.length}개`}
+            >
+              <ul className="list">
+                {home.data.activeSprints.map((sprint) => (
+                  <SprintRow key={sprint.id} sprint={sprint} />
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </>
       )}
       {Detail && selected && (
         <BoardDetailPanel
@@ -138,192 +144,6 @@ function HomeContent({
         />
       )}
     </div>
-  );
-}
-
-/** 지금 봐야 할 것만: 확인 필요 항목과 리뷰 요청. 없으면 자리를 차지하지 않는다. */
-function Highlights({
-  data,
-  user,
-}: {
-  readonly data: Home;
-  readonly user: User;
-}) {
-  const now = Date.parse(data.generatedAt);
-  return (
-    <>
-      <AttentionSection
-        user={user}
-        mine={data.attention}
-        today={seoulToday(data.generatedAt)}
-        now={now}
-      />
-      {user.githubLogin && data.reviewRequests.length > 0 && (
-        <Panel
-          id="home-reviews"
-          title="리뷰 요청"
-          meta={`${data.reviewRequests.length}건${reviewOverdue(data)}`}
-        >
-          <ReviewRequestList requests={data.reviewRequests} now={now} />
-        </Panel>
-      )}
-    </>
-  );
-}
-
-function reviewOverdue(data: Home) {
-  const overdue = data.reviewRequests.filter((item) => item.overdue).length;
-  return overdue > 0 ? ` (24시간 넘음 ${overdue}건)` : "";
-}
-
-/** 완료는 최근 것만 짧게, 빈 단계는 한 줄로 접는다. */
-const DONE_PREVIEW = 5;
-
-function MyTasks({
-  tasks,
-  pending,
-  error,
-  onRetry,
-  today,
-  onOpen,
-}: {
-  readonly tasks: readonly TaskCard[];
-  readonly pending: boolean;
-  readonly error: unknown;
-  readonly onRetry: () => void;
-  readonly today: string;
-  readonly onOpen: (
-    id: string,
-  ) => (event: MouseEvent<HTMLAnchorElement>) => void;
-}) {
-  const [showDone, setShowDone] = useState(false);
-  if (pending) return <ListSkeleton label="내 업무를 불러오는 중" rows={3} />;
-  if (error)
-    return (
-      <ErrorState
-        title="내 업무를 불러오지 못했어요"
-        description={normalizeApiError(error).message}
-        onRetry={onRetry}
-      />
-    );
-  const byStatus = new Map<TaskStatus, TaskCard[]>(
-    taskStatuses.map((status) => [status, []]),
-  );
-  for (const task of tasks) byStatus.get(task.status)?.push(task);
-  const filled = taskStatuses.filter(
-    (status) => (byStatus.get(status)?.length ?? 0) > 0,
-  );
-  const empty = taskStatuses.filter((status) => !filled.includes(status));
-  if (filled.length === 0)
-    return (
-      <EmptyState
-        title="맡은 업무가 없어요"
-        description="새 업무를 등록하거나 프로젝트 보드에서 업무를 가져오세요."
-      />
-    );
-  return (
-    <section aria-label="내 업무 목록" className="my-work-groups">
-      {filled.map((status) => {
-        const all = byStatus.get(status) ?? [];
-        const shown =
-          status === "DONE" && !showDone ? all.slice(0, DONE_PREVIEW) : all;
-        return (
-          <div key={status} className="task-group">
-            <h2 className="task-group-title">
-              <span
-                className="status-icon"
-                data-status={status}
-                aria-hidden="true"
-              />
-              {statusLabels[status]}
-              <span className="task-group-count">{all.length}</span>
-            </h2>
-            <ul className="list">
-              {shown.map((task) => (
-                <TaskListRow
-                  key={task.id}
-                  task={task}
-                  today={today}
-                  onOpen={onOpen(task.id)}
-                />
-              ))}
-            </ul>
-            {shown.length < all.length && (
-              <button
-                type="button"
-                className="ui-link-button task-group-more"
-                onClick={() => setShowDone(true)}
-              >
-                완료 {all.length - shown.length}개 더 보기
-              </button>
-            )}
-          </div>
-        );
-      })}
-      {empty.length > 0 && (
-        <div className="task-group-empty flex flex-wrap gap-2">
-          {empty.map((status) => (
-            <span key={status} className="ui-badge">
-              {statusLabels[status]} 0
-            </span>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function TaskListRow({
-  task,
-  today,
-  onOpen,
-}: {
-  readonly task: TaskCard;
-  readonly today: string;
-  readonly onOpen: (event: MouseEvent<HTMLAnchorElement>) => void;
-}) {
-  const source =
-    task.projectName ?? (task.scope === "PERSONAL" ? "개인" : "팀 공용");
-  return (
-    <li className="list-row my-task-row">
-      <Link
-        href={routes.task(task.id)}
-        className="list-row-main"
-        onClick={onOpen}
-      >
-        <span className="list-row-title">{task.title}</span>
-      </Link>
-      <span className="list-row-meta">
-        <span className="list-row-key" title={source}>
-          {task.key ?? source}
-        </span>
-        {task.blocked && <span className="ui-badge badge-red">막힘</span>}
-        {task.issue && (
-          <span
-            className="list-row-issue"
-            title={task.issue.repositoryFullName}
-          >
-            {task.issue.repositoryFullName.split("/").pop()} #
-            {task.issue.number}
-          </span>
-        )}
-        {task.deadline && (
-          <span
-            className={task.deadline < today ? "text-danger" : undefined}
-            title={`마감 ${formatDate(task.deadline)}`}
-          >
-            {dueLabel(today, task.deadline)}
-          </span>
-        )}
-        <span
-          className="priority-label"
-          data-priority={task.priority}
-          title={`우선순위 ${task.priority}`}
-        >
-          {priorityLabels[task.priority]}
-        </span>
-      </span>
-    </li>
   );
 }
 
@@ -371,29 +191,50 @@ const sprintLeft = (days: number) =>
         ? `종료일 ${-days}일 지남`
         : `${days}일 남음`;
 
-/** 머리글은 데이터와 상관없는 고정 모양이라 대기 중에도 그대로 그린다(보기 전환, 등록 버튼 자리 포함). */
-function HomeHeader({ date }: { readonly date?: string }) {
+/** 부제는 새 항목과 미룬 항목 수. 집계 전에도 같은 줄을 잡는다. */
+function subtitle(inbox: Inbox | undefined, failed: boolean) {
+  if (!inbox) return failed ? "할 일 수를 불러오지 못했어요" : "집계 중";
+  const fresh = visibleSections(inbox).reduce(
+    (sum, section) => sum + section.newCount,
+    0,
+  );
+  const parts = [
+    formatDate(inbox.generatedAt, { year: undefined, weekday: "long" }),
+    fresh > 0 ? `새 항목 ${fresh}개` : "새 항목 없음",
+    ...(inbox.snoozedCount > 0 ? [`미룬 항목 ${inbox.snoozedCount}개`] : []),
+  ];
+  return parts.join(", ");
+}
+
+/** 머리글은 데이터와 상관없는 고정 모양이라 대기 중에도 그대로 그린다. */
+function HomeHeader({
+  inbox,
+  failed = false,
+  includeSnoozed = false,
+}: {
+  readonly inbox?: Inbox;
+  readonly failed?: boolean;
+  readonly includeSnoozed?: boolean;
+}) {
   return (
     <PageHeader
-      title="내 업무"
-      subtitle={formatDate(date ?? new Date(), {
-        year: undefined,
-        weekday: "long",
-      })}
+      title="내 할 일"
+      subtitle={subtitle(inbox, failed)}
       actions={
         <>
-          <SegmentedLinks
-            label="보기"
-            items={[
-              { href: routes.home, label: "목록", active: true },
-              { href: routes.me, label: "보드", active: false },
-            ]}
-          />
+          {(includeSnoozed || (inbox?.snoozedCount ?? 0) > 0) && (
+            <Link
+              href={includeSnoozed ? routes.home : `${routes.home}?snoozed=1`}
+              className="ui-button ui-button-ghost"
+              aria-pressed={includeSnoozed}
+            >
+              <span>미룬 항목 보기</span>
+            </Link>
+          )}
           <Link
             href={`${routes.me}?create=1`}
             className="ui-button ui-button-primary"
           >
-            {/* /me 의 Button 과 같은 구조(span 안 아이콘 + 글자)라 폭이 같고 보기 전환이 제자리에 있다. */}
             <span>
               <Icon name="plus" />
               업무 등록
@@ -405,16 +246,12 @@ function HomeHeader({ date }: { readonly date?: string }) {
   );
 }
 
-function HomeBodySkeleton() {
-  return <ListSkeleton label="내 업무를 불러오는 중" rows={4} />;
-}
-
 /** 인증 확인, Suspense 대기 자리: 실제 머리글 + 목록 자리. */
 function HomeSkeleton() {
   return (
     <div className="my-work">
       <HomeHeader />
-      <HomeBodySkeleton />
+      <ListSkeleton label="내 할 일을 불러오는 중" rows={4} />
     </div>
   );
 }

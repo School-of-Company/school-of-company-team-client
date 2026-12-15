@@ -1012,6 +1012,19 @@ html[data-sidebar-closed~="account"]
 html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
   display: flex;
 }
+/* 내 할 일 새 항목 수. 링크 오른쪽 끝에 붙어 다른 메뉴를 밀지 않는다. */
+.nav-badge {
+  margin-left: auto;
+  min-width: 1.25rem;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--hue-blue-soft);
+  color: var(--foreground);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
 .app-user {
   display: flex;
   min-width: 0;
@@ -1676,6 +1689,78 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
 }
 .my-work .home-panel .list {
   padding: var(--space-2);
+}
+/* 내 할 일(인박스): 섹션 머리 한 줄, 항목은 한 줄 행. */
+.inbox-section-header {
+  display: flex;
+  min-height: var(--control-sm, 32px);
+  align-items: center;
+  gap: var(--space-2);
+}
+.inbox-row .list-row-title {
+  font-weight: 500;
+}
+.inbox-row[data-new] .list-row-title {
+  font-weight: 700;
+}
+/* 새 항목 점. 읽은 항목도 같은 폭을 잡아 제목이 움직이지 않는다. */
+.inbox-new {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  align-self: center;
+  border-radius: 50%;
+}
+.inbox-row[data-new] .inbox-new {
+  background: var(--hue-blue);
+}
+.inbox-row .list-row-key {
+  min-width: 0;
+}
+/* 미룬 항목 보기에서 미룬 항목: 제자리에 두고 흐리게. */
+.inbox-row[data-snoozed] .list-row-main {
+  opacity: 0.6;
+}
+.inbox-people {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 47.99rem) {
+  .inbox-row {
+    flex-wrap: wrap;
+  }
+  .inbox-row .list-row-meta {
+    flex-wrap: wrap;
+    padding-left: calc(8px + var(--space-3));
+  }
+}
+.shortcut-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.shortcut-row dd {
+  margin: 0;
+}
+.shortcut-row kbd {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-fill);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  text-align: center;
 }
 
 /* ───────────────────────── Board ───────────────────────── */

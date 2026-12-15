@@ -1,16 +1,48 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/widgets/app-shell";
+import { QuickCreateDialog } from "@/widgets/kanban-board";
+import { taskKeys } from "@/entities/task";
+import { inboxKeys } from "@/entities/inbox";
 import { isHeadAdmin, useMe, userAvatarUrl } from "@/entities/user";
-import { Avatar } from "@/shared/ui";
+import { Avatar, useToast } from "@/shared/ui";
+import { routes } from "@/shared/config";
 import { LogoutButton } from "@/features/auth";
 
 export function AppLayout({ children }: { readonly children: ReactNode }) {
   const me = useMe();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+      queryClient.invalidateQueries({ queryKey: inboxKeys.all }),
+    ]);
   return (
     <AppShell
       isHeadAdmin={me.isPending ? undefined : isHeadAdmin(me.data)}
+      renderQuickCreate={(close) =>
+        me.data && (
+          <QuickCreateDialog
+            user={me.data}
+            onClose={close}
+            onCreated={async (notice, warning) => {
+              toast(notice, warning ? "error" : undefined);
+              close();
+              await refresh();
+            }}
+            onImported={(id) => {
+              close();
+              void refresh();
+              router.push(routes.task(id));
+            }}
+          />
+        )
+      }
       userSlot={
         <div className="app-user">
           <span className="flex min-w-0 items-center gap-2">

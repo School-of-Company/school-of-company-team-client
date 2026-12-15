@@ -23,6 +23,7 @@ export const routes = {
   whiteboards: "/whiteboards",
   whiteboard: (id: string) => `/whiteboards/${encodeURIComponent(id)}`,
   stats: "/stats",
+  reviews: "/reviews",
   culture: "/culture",
   guide: "/guide",
   admin: "/admin",

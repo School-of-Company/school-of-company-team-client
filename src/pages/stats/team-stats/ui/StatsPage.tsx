@@ -35,7 +35,12 @@ import {
   weekLabel,
   weeklySummary,
 } from "../model/format";
-import type { StatsRange, TeamStats, WeekCount } from "../model/types";
+import type {
+  PullRequestStats,
+  StatsRange,
+  TeamStats,
+  WeekCount,
+} from "../model/types";
 
 type Scope = "team" | "me";
 
@@ -191,6 +196,9 @@ function StatsBody({
             </p>
           )}
           <FlowSection stats={data} />
+          {data.pullRequests && (
+            <PullRequestSection stats={data.pullRequests} />
+          )}
           <SprintSection stats={data} />
           {scope === "team" && <ProjectSection projects={data.projects} />}
           <p className="planning-note">
@@ -280,6 +288,41 @@ function FlowSection({ stats }: { readonly stats: TeamStats }) {
         />
       </dl>
       <WeekBars title="주별 완료" weeks={flow.completedPerWeek} unit="개" />
+    </Section>
+  );
+}
+
+function PullRequestSection({ stats }: { readonly stats: PullRequestStats }) {
+  return (
+    <Section
+      title="PR"
+      info="프로젝트에 연결된 저장소의 PR을 세요. 내 통계는 그중 내가 연 PR만 세요. 비공개 저장소 PR은 내가 원본을 볼 수 있을 때만 세요."
+    >
+      <dl className="stats-metrics">
+        <Metric
+          label="merge"
+          value={`${stats.mergedCount}개`}
+          help="이 기간에 merge된 PR 수"
+        />
+        <Metric
+          label="열림에서 merge까지"
+          value={formatHours(stats.openToMerge.medianHours)}
+          detail={`중앙값, 느린 쪽 25% 경계 ${formatHours(stats.openToMerge.p75Hours)}, 표본 ${stats.openToMerge.sampleCount}개`}
+          help="PR을 연 뒤 merge까지 걸린 시간. 열린 시각을 모르는 예전 PR은 빠져요."
+        />
+        <Metric
+          label="첫 리뷰까지"
+          value={formatHours(stats.timeToFirstReview.medianHours)}
+          detail={`중앙값, 느린 쪽 25% 경계 ${formatHours(stats.timeToFirstReview.p75Hours)}, 표본 ${stats.timeToFirstReview.sampleCount}개`}
+          help="PR을 연 뒤 작성자가 아닌 사람이 처음 리뷰하기까지 걸린 시간. 첫 리뷰 시각은 이 지표를 추가한 날부터 기록해서, 그 전에 받은 리뷰는 표본에 없어요."
+        />
+        <Metric
+          label="리뷰 대기"
+          value={`${stats.waitingForReview}개`}
+          help="지금 리뷰를 기다리는 PR 수. 초안은 빼고, 기간과 상관없이 지금 기준이에요."
+        />
+      </dl>
+      <WeekBars title="주별 merge" weeks={stats.mergedPerWeek} unit="개" />
     </Section>
   );
 }

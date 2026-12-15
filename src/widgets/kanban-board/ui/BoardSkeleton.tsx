@@ -1,6 +1,5 @@
 import type { TaskScope } from "@/entities/task";
-import { routes } from "@/shared/config";
-import { Icon, SegmentedLinks, Skeleton } from "@/shared/ui";
+import { Icon, Skeleton } from "@/shared/ui";
 
 export function BoardSkeleton() {
   return (
@@ -91,18 +90,7 @@ export function BoardPageSkeleton({ scope }: { readonly scope: TaskScope }) {
             <h1>{scope === "PERSONAL" ? "내 업무" : "팀 공용 보드"}</h1>
             <p className="page-subtitle">업무 집계 중</p>
           </div>
-          <div className="page-actions">
-            {scope === "PERSONAL" && (
-              <SegmentedLinks
-                label="보기"
-                items={[
-                  { href: routes.home, label: "목록", active: false },
-                  { href: routes.me, label: "보드", active: true },
-                ]}
-              />
-            )}
-            {button}
-          </div>
+          <div className="page-actions">{button}</div>
         </header>
       )}
       <div
