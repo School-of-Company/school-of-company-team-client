@@ -7,7 +7,6 @@ export {
   workflowLabels,
 } from "./model/types";
 export type {
-  PlanningBucket,
   Project,
   ProjectDetail,
   ProjectKind,

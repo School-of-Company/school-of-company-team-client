@@ -58,7 +58,6 @@ export function KanbanBoard({
   sort,
   groupBy = null,
   laneScope = "",
-  archivedBuckets = [],
   editable,
   pending,
   onMove,
@@ -76,12 +75,11 @@ export function KanbanBoard({
   readonly groupBy?: string | null;
   /** 레인 접힘을 기억하는 범위(보드 경로 + 그룹 축). */
   readonly laneScope?: string;
-  readonly archivedBuckets?: readonly string[];
   readonly editable: (task: TaskCard) => boolean;
   readonly pending: boolean;
   readonly onMove: (id: string, move: MoveTask) => void;
   readonly onMore: () => void;
-  readonly onCreate?: (status: TaskStatus, laneKey?: string | null) => void;
+  readonly onCreate?: (status: TaskStatus) => void;
   readonly onSelect?: (id: string) => void;
   readonly visibleStatus: TaskStatus;
   readonly onVisibleStatus: (status: TaskStatus) => void;
@@ -162,26 +160,16 @@ export function KanbanBoard({
         const laneId = group.key ?? "none";
         const folded = lanes && collapsedLanes.includes(laneId);
         const across = drag
-          ? laneDrop({
-              groupBy,
-              fromKey: drag.lane,
-              toKey: group.key,
-              archivedBuckets,
-            })
+          ? laneDrop({ fromKey: drag.lane, toKey: group.key })
           : null;
         const total = laneTotal(group);
-        // 보관 버킷 레인은 드롭처럼 생성도 받지 않는다(새로 넣을 수 없음).
-        const archivedLane =
-          groupBy === "bucket" &&
-          group.key !== null &&
-          archivedBuckets.includes(group.key);
         const bodyId = `board-lane-${index}`;
         return (
           <section
             key={`${laneId}-${index}`}
             className="board-lane min-w-0"
             data-lanes={lanes || undefined}
-            data-locked={across && !across.allowed ? true : undefined}
+            data-locked={across === false ? true : undefined}
           >
             {lanes && (
               <h2 className="board-lane-header">
@@ -199,11 +187,6 @@ export function KanbanBoard({
                     <span className="sr-only">건</span>
                   </span>
                 </button>
-                {archivedLane && (
-                  <span className="board-lane-note">
-                    보관됨, 새로 넣을 수 없음
-                  </span>
-                )}
               </h2>
             )}
             <div id={bodyId} hidden={folded} className="board-columns">
@@ -220,23 +203,21 @@ export function KanbanBoard({
                 const droppable =
                   !!dragged &&
                   sort === "manual" &&
-                  !!across?.allowed &&
+                  !!across &&
                   !(dragged.type === "TASK" && status === "REVIEW");
                 function drop(beforeId: string | null) {
                   if (
                     dragged &&
-                    across?.allowed &&
+                    across &&
                     editable(dragged) &&
                     sort === "manual" &&
                     !pending &&
                     !(dragged.type === "TASK" && status === "REVIEW")
                   )
-                    onMove(dragged.id, {
-                      ...taskMoveAt({ cards, task: dragged, status, beforeId }),
-                      ...(across.planningBucketId === undefined
-                        ? {}
-                        : { planningBucketId: across.planningBucketId }),
-                    });
+                    onMove(
+                      dragged.id,
+                      taskMoveAt({ cards, task: dragged, status, beforeId }),
+                    );
                   setDrag(null);
                 }
                 return (
@@ -269,13 +250,11 @@ export function KanbanBoard({
                           {count}
                         </span>
                       </Heading>
-                      {onCreate && !archivedLane && (
+                      {onCreate && (
                         <IconButton
                           variant="ghost"
                           aria-label={`${statusLabels[status]} 업무 추가`}
-                          onClick={() =>
-                            onCreate(status, lanes ? group.key : undefined)
-                          }
+                          onClick={() => onCreate(status)}
                         >
                           <Icon name="plus" />
                         </IconButton>

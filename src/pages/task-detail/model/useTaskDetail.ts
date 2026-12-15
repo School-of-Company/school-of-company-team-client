@@ -13,7 +13,6 @@ import {
 } from "@/entities/task";
 import { sprintKeys } from "@/entities/sprint";
 import { projectQueries } from "@/entities/project";
-import { milestoneQueries } from "@/entities/milestone";
 import { activeUsersQueryOptions } from "@/entities/user";
 import { normalizeApiError } from "@/shared/api";
 import { useToast } from "@/shared/ui";
@@ -40,27 +39,6 @@ export function useTaskDetail(taskId: string) {
       !!task.data?.projectId &&
       !(projectError && isGoneError(projectError)),
   });
-  const buckets = useQuery({
-    ...projectQueries.buckets(task.data?.projectId ?? ""),
-    enabled: !denied && task.data?.scope === "PROJECT" && !!task.data.projectId,
-  });
-  const milestones = useQuery({
-    ...milestoneQueries.list(task.data?.projectId ?? ""),
-    enabled: !denied && task.data?.scope === "PROJECT" && !!task.data.projectId,
-  });
-  const changeBucket = useMutation({
-    mutationFn: (planningBucketId: string) =>
-      taskApi.update(taskId, { planningBucketId }),
-    onSuccess: async () => {
-      toast("계획 버킷을 변경했어요.", "success");
-      await client.invalidateQueries({ queryKey: taskKeys.all });
-    },
-    onError: (cause) => {
-      const problem = normalizeApiError(cause);
-      toast(problem.message, "error");
-      if (problem.status === 403 || problem.status === 404) setDenied(cause);
-    },
-  });
   const changeSize = useMutation({
     mutationFn: (size: TaskSize | null) => taskApi.update(taskId, { size }),
     onSuccess: async () => {
@@ -70,25 +48,6 @@ export function useTaskDetail(taskId: string) {
         // Sprint 크기 합계가 바뀐다.
         client.invalidateQueries({
           queryKey: sprintKeys.list(task.data?.projectId ?? ""),
-        }),
-      ]);
-    },
-    onError: (cause) => {
-      const problem = normalizeApiError(cause);
-      toast(problem.message, "error");
-      if (problem.status === 403 || problem.status === 404) setDenied(cause);
-    },
-  });
-  const changeMilestone = useMutation({
-    mutationFn: (milestoneId: string) =>
-      taskApi.update(taskId, { milestoneId }),
-    onSuccess: async () => {
-      toast("마일스톤을 변경했어요.", "success");
-      await Promise.all([
-        client.invalidateQueries({ queryKey: taskKeys.all }),
-        // 진행률이 바뀐다.
-        client.invalidateQueries({
-          queryKey: milestoneQueries.list(task.data?.projectId ?? "").queryKey,
         }),
       ]);
     },
@@ -157,15 +116,11 @@ export function useTaskDetail(taskId: string) {
   return {
     task,
     project,
-    buckets,
-    milestones,
     assignees,
     taskError,
     setDenied,
     changeStatus,
-    changeBucket,
     changeSize,
-    changeMilestone,
     changeField,
   };
 }

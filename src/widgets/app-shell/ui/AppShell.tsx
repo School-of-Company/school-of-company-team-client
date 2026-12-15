@@ -216,7 +216,7 @@ export function AppShell({
     readonly href: string;
     readonly label: string;
     readonly icon: IconName;
-    /** Other paths that belong to the same entry (내 업무 목록 / 보드, 운영 아래 상세). */
+    /** Other paths that belong to the same entry (내 업무 목록 / 보드). */
     readonly also?: readonly string[];
     /** 내 정보가 오기 전 토큰 역할로만 보이는 항목(CSS가 html[data-session-role]로 보이고 숨긴다). */
     readonly provisional?: boolean;
@@ -226,21 +226,10 @@ export function AppShell({
     { href: routes.home, label: "내 업무", icon: "home", also: [routes.me] },
     { href: routes.team, label: "팀 공용", icon: "team" },
     { href: routes.projects, label: "프로젝트", icon: "project" },
-    { href: routes.calendar, label: "달력", icon: "calendar" },
-    { href: routes.labs, label: "실험실", icon: "flask" },
     { href: routes.whiteboards, label: "화이트보드", icon: "pen" },
   ];
   const orgLinks: readonly NavLink[] = [
     { href: routes.members, label: "팀원", icon: "user" },
-    // 서비스와 장애 상세는 주소가 그대로라 운영 항목으로 묶는다.
-    {
-      href: routes.ops,
-      label: "운영",
-      icon: "service",
-      also: ["/services", "/incidents"],
-    },
-    { href: routes.requirements, label: "요구사항", icon: "inbox" },
-    { href: routes.docs, label: "문서", icon: "doc" },
     { href: routes.stats, label: "통계", icon: "chart" },
   ];
   const teamLinks: readonly NavLink[] = [
@@ -470,8 +459,7 @@ export function AppShell({
           tabIndex={-1}
           className="app-main mx-auto w-full min-w-0 p-4 outline-none min-[60rem]:p-[var(--page-inset)]"
           data-layout={
-            /^\/(account|culture|guide)(\/|$)/.test(pathname) ||
-            /^\/docs\/[^/]+/.test(pathname)
+            /^\/(account|culture|guide)(\/|$)/.test(pathname)
               ? "reading"
               : "data"
           }

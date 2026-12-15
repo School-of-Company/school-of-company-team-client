@@ -48,16 +48,9 @@ test("planning sources always exclude tasks already in an open sprint", () => {
     sourceParams("HUB", "backlog"),
     "project=HUB&sprint=none&status=BACKLOG",
   );
-  const bucket = new URLSearchParams(sourceParams("HUB", "bucket:B1"));
-  assert.equal(bucket.get("bucket"), "B1");
-  assert.equal(bucket.get("status"), "BACKLOG,PLANNED,IN_PROGRESS,REVIEW");
   assert.equal(
-    new URLSearchParams(sourceParams("HUB", "no-bucket")).get("bucket"),
-    "none",
-  );
-  assert.equal(
-    new URLSearchParams(sourceParams("HUB", "open")).get("bucket"),
-    null,
+    sourceParams("HUB", "open"),
+    "project=HUB&sprint=none&status=BACKLOG%2CPLANNED%2CIN_PROGRESS%2CREVIEW",
   );
 });
 

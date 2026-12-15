@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { projectQueries, type ProjectDetail } from "@/entities/project";
+import type { ProjectDetail } from "@/entities/project";
 import {
   closeSprintRequest,
   nextSprintDefaults,
@@ -60,7 +60,6 @@ export function CloseSprintDialog({
       false,
     ),
   );
-  const buckets = useQuery(projectQueries.buckets(project.id));
   const planned = sprints.filter(
     (item) => item.status === "PLANNED" && item.id !== sprint.id,
   );
@@ -91,13 +90,6 @@ export function CloseSprintDialog({
       value: `SPRINT:${item.id}`,
       label: `스프린트 ${item.name}`,
     })),
-    ...(buckets.data ?? [])
-      .filter((bucket) => !bucket.archived)
-      .sort((left, right) => left.position - right.position)
-      .map((bucket) => ({
-        value: `BUCKET:${bucket.id}`,
-        label: `버킷 ${bucket.name}`,
-      })),
     { value: "NONE", label: "스프린트에서 빼기만" },
   ];
   const [picked, setFallback] = useState(choices[0]?.value ?? "NONE");

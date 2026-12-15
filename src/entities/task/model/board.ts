@@ -14,14 +14,29 @@ export const boardFilterKeys = [
   "groupBy",
   "source",
   "repository",
-  "bucket",
   "reviewer",
   "relation",
   "sprint",
-  "milestone",
 ] as const;
 export type BoardFilterKey = (typeof boardFilterKeys)[number];
 export type BoardSort = "manual" | "priority" | "deadline";
+
+/**
+ * 없앤 축(계획 버킷, Hub 마일스톤)의 옛 쿼리를 뺀다. 옛 공유 링크로 들어와도 서버에 보내지 않는다.
+ * 바뀐 것이 없으면 null 이다.
+ */
+export function withoutRemovedBoardParams(search: string): string | null {
+  const params = new URLSearchParams(search);
+  const removed =
+    params.has("bucket") ||
+    params.has("milestone") ||
+    params.get("groupBy") === "bucket";
+  if (!removed) return null;
+  params.delete("bucket");
+  params.delete("milestone");
+  if (params.get("groupBy") === "bucket") params.delete("groupBy");
+  return params.toString();
+}
 
 export function changeBoardFilter(
   search: string,
@@ -127,23 +142,12 @@ export function laneTotal(group: BoardGroup) {
 }
 
 /**
- * 레인 사이 드롭 규칙. 버킷 레인 사이만 이동(= 버킷 변경)하고,
- * 담당자·리뷰어·파트 레인 사이는 복수 담당 의미가 모호해 막는다(계약 S-b).
+ * 레인 사이 드롭 규칙. 담당자, 리뷰어, 파트 레인 사이는 복수 담당 의미가 모호해 막는다(계약 S-b).
+ * 같은 레인 안에서만 옮길 수 있다.
  */
 export function laneDrop(input: {
-  readonly groupBy: string | null;
   readonly fromKey: string | null;
   readonly toKey: string | null;
-  readonly archivedBuckets: readonly string[];
-}):
-  | { readonly allowed: false }
-  | {
-      readonly allowed: true;
-      readonly planningBucketId?: string;
-    } {
-  if (input.fromKey === input.toKey) return { allowed: true };
-  if (input.groupBy !== "bucket") return { allowed: false };
-  if (input.toKey !== null && input.archivedBuckets.includes(input.toKey))
-    return { allowed: false };
-  return { allowed: true, planningBucketId: input.toKey ?? "" };
+}) {
+  return input.fromKey === input.toKey;
 }

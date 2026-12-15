@@ -1,14 +1,11 @@
 // 계약: 서버 docs/spec/s22-mcp-v3.md 2·3절(AgentDtos.kt).
 
+// 화면이 다루는 영역만. 서버가 없어진 영역(마일스톤, 문서, 장애, 접수)을 더 보내도 편집기는 숨기고 보내지 않는다.
 export const agentAreas = [
   "TASKS",
   "COMMENTS",
   "SPRINTS",
-  "MILESTONES",
-  "DOCUMENTS",
   "WHITEBOARDS",
-  "OPS_INCIDENTS",
-  "INTAKE",
   "STATS",
 ] as const;
 export type AgentArea = (typeof agentAreas)[number];
@@ -20,11 +17,7 @@ export const areaLabels: Record<AgentArea, string> = {
   TASKS: "업무",
   COMMENTS: "댓글",
   SPRINTS: "스프린트",
-  MILESTONES: "마일스톤",
-  DOCUMENTS: "문서",
   WHITEBOARDS: "화이트보드",
-  OPS_INCIDENTS: "장애와 운영",
-  INTAKE: "요구사항",
   STATS: "통계",
 };
 
@@ -230,15 +223,6 @@ export const agentWriteTools = [
   "update_sprint",
   "start_sprint",
   "close_sprint",
-  "create_milestone",
-  "update_milestone",
-  "create_document_draft",
-  "update_document_draft",
-  "add_incident_timeline_note",
-  "create_incident",
-  "update_incident_status",
-  "set_incident_commander",
-  "triage_intake",
 ] as const;
 
 export type TokenScope = "READ" | "WRITE";

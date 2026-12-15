@@ -18,36 +18,25 @@ export function TaskFilters({
   projects,
   people,
   parts,
-  buckets = [],
   personal,
   repositories = [],
   sprints = [],
-  milestones = [],
 }: {
   readonly search: string;
   readonly onChange: (search: string) => void;
   readonly projects: readonly Project[];
   readonly people: readonly { readonly id: string; readonly name: string }[];
   readonly parts: readonly { readonly id: string; readonly name: string }[];
-  readonly buckets?: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly archived: boolean;
-  }[];
   readonly personal: boolean;
   readonly repositories?: readonly {
     readonly id: string;
     readonly fullName: string;
   }[];
-  /** 프로젝트 보드에서만 넘어온다. 비어 있으면 Sprint, Milestone 축을 숨긴다. */
+  /** 프로젝트 보드에서만 넘어온다. 비어 있으면 Sprint 축을 숨긴다. */
   readonly sprints?: readonly {
     readonly id: string;
     readonly name: string;
     readonly status: "PLANNED" | "ACTIVE" | "CLOSED";
-  }[];
-  readonly milestones?: readonly {
-    readonly id: string;
-    readonly name: string;
   }[];
 }) {
   const root = useRef<HTMLDetailsElement>(null);
@@ -177,20 +166,6 @@ export function TaskFilters({
       choices: parts.map((part) => ({ value: part.id, label: part.name })),
     },
     {
-      key: "bucket",
-      label: "버킷",
-      unit: "개",
-      choices: buckets.length
-        ? [
-            ...buckets.map((bucket) => ({
-              value: bucket.id,
-              label: bucket.archived ? `${bucket.name} (보관)` : bucket.name,
-            })),
-            { value: "none", label: "버킷 없음" },
-          ]
-        : [],
-    },
-    {
       key: "sprint",
       label: "스프린트",
       unit: "",
@@ -203,20 +178,6 @@ export function TaskFilters({
               value: sprint.id,
               label: sprint.name,
             })),
-          ]
-        : [],
-    },
-    {
-      key: "milestone",
-      label: "마일스톤",
-      unit: "개",
-      choices: milestones.length
-        ? [
-            ...milestones.map((milestone) => ({
-              value: milestone.id,
-              label: milestone.name,
-            })),
-            { value: "none", label: "마일스톤 없음" },
           ]
         : [],
     },

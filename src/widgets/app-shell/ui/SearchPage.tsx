@@ -94,7 +94,7 @@ function SearchContent() {
           type="search"
           aria-label="검색어"
           className="ui-input search-input"
-          placeholder="업무 키, 제목, 문서, 장애, 서비스, 스프린트"
+          placeholder="업무 키, 제목, 스프린트, 화이트보드"
           maxLength={SEARCH_MAX_LENGTH}
           autoComplete="off"
           spellCheck={false}
@@ -123,7 +123,7 @@ function SearchContent() {
       {!q ? (
         <EmptyState
           title="검색어를 입력하세요"
-          description="업무 키나 제목, 문서, 장애, 서비스, 스프린트 이름으로 찾아요. 어디서든 ⌘K 또는 Ctrl+K로 열 수 있어요."
+          description="업무 키나 제목, 스프린트, 화이트보드 이름으로 찾아요. 어디서든 ⌘K 또는 Ctrl+K로 열 수 있어요."
         />
       ) : search.isPending ? (
         <ListSkeleton label="검색하는 중" rowClassName="h-10" />

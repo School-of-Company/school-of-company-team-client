@@ -10,6 +10,7 @@ export {
   boardFilterKeys,
   boardRequestParams,
   changeBoardFilter,
+  withoutRemovedBoardParams,
   sortTaskCards,
   boardTotal,
   taskMoveAt,
@@ -33,14 +34,13 @@ export type {
   TaskCard,
   TaskDetail,
   TaskPerson,
-  TaskBucket,
   Board,
   CreateTask,
   UpdateTask,
   MoveTask,
 } from "./model/types";
-export { agentQueueLabel } from "./model/agent-queue";
-export type { TaskAgentQueue } from "./model/agent-queue";
+export { githubMilestoneName } from "./model/github-milestone";
+export type { GithubMilestone } from "./model/github-milestone";
 export { ciLabels, reviewLabels, suggestsDone } from "./model/dev-signal";
 export type { CiStatus, DevSignal, ReviewSignal } from "./model/dev-signal";
 export { SignalChip, CiChip, ReviewChip } from "./ui/SignalChip";

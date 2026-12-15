@@ -1,6 +1,5 @@
-import { useState } from "react";
 import {
-  agentQueueLabel,
+  githubMilestoneName,
   priorityLabels,
   sizeLabels,
   statusLabels,
@@ -13,13 +12,11 @@ import {
   type UpdateTask,
 } from "@/entities/task";
 import Link from "next/link";
-import type { PlanningBucket } from "@/entities/project";
-import type { Milestone } from "@/entities/milestone";
 import { sprintStatusLabels } from "@/entities/sprint";
 import { WhiteboardChips } from "@/entities/whiteboard";
 import { routes } from "@/shared/config";
 import { formatDate } from "@/shared/lib";
-import { Badge, Input, Select } from "@/shared/ui";
+import { Input, Select } from "@/shared/ui";
 
 const taskPriorities = Object.keys(priorityLabels) as TaskPriority[];
 
@@ -42,14 +39,8 @@ export function TaskProperties({
   editable,
   pending,
   onStatus,
-  buckets,
-  bucketPending,
-  onBucket,
   sizePending = false,
   onSize,
-  milestones,
-  milestonePending = false,
-  onMilestone,
   fieldPending = false,
   onField,
 }: {
@@ -57,25 +48,13 @@ export function TaskProperties({
   readonly editable: boolean;
   readonly pending: boolean;
   readonly onStatus: (status: TaskStatus) => void;
-  /** 프로젝트 업무일 때만. 없으면 버킷 행을 읽기 전용으로 보인다. */
-  readonly buckets?: readonly PlanningBucket[];
-  readonly bucketPending: boolean;
-  readonly onBucket: (bucketId: string) => void;
   readonly sizePending?: boolean;
   readonly onSize?: (size: TaskSize | null) => void;
-  /** 프로젝트 업무일 때만. 없으면 Milestone 행을 읽기 전용으로 보인다. */
-  readonly milestones?: readonly Milestone[];
-  readonly milestonePending?: boolean;
-  readonly onMilestone?: (milestoneId: string) => void;
   readonly fieldPending?: boolean;
   /** 우선순위, 시작일, 마감일 바로 수정. label 은 조사를 붙인 이름. */
   readonly onField?: (body: UpdateTask, label: string) => void;
 }) {
-  const current = task.planningBucket ?? null;
-  const choices =
-    buckets?.filter(
-      (bucket) => !bucket.archived || bucket.id === current?.id,
-    ) ?? [];
+  const githubMilestone = githubMilestoneName(task.githubMilestone);
   return (
     <aside className="task-props" aria-label="업무 속성">
       <dl>
@@ -186,42 +165,6 @@ export function TaskProperties({
             )}
           </dd>
         </div>
-        {task.agentQueue && <AgentQueueRow item={task.agentQueue} />}
-        {task.scope === "PROJECT" && (
-          <div className="task-prop-control">
-            <dt>버킷</dt>
-            <dd>
-              {editable && choices.length > 0 ? (
-                <Select
-                  aria-label="계획 버킷 변경"
-                  value={current?.id ?? ""}
-                  disabled={bucketPending}
-                  onChange={(event) => onBucket(event.target.value)}
-                >
-                  <option value="">없음</option>
-                  {choices.map((bucket) => (
-                    <option
-                      key={bucket.id}
-                      value={bucket.id}
-                      disabled={bucket.archived}
-                    >
-                      {bucket.archived ? `${bucket.name} (보관)` : bucket.name}
-                    </option>
-                  ))}
-                </Select>
-              ) : current ? (
-                <>
-                  {current.name}
-                  {current.archived && (
-                    <span className="text-muted"> (보관)</span>
-                  )}
-                </>
-              ) : (
-                <span className="text-muted">없음</span>
-              )}
-            </dd>
-          </div>
-        )}
         {task.scope === "PROJECT" && task.projectId && (
           <div>
             <dt>스프린트</dt>
@@ -244,40 +187,10 @@ export function TaskProperties({
             </dd>
           </div>
         )}
-        {task.scope === "PROJECT" && (
-          <div className="task-prop-control">
+        {githubMilestone && (
+          <div>
             <dt>마일스톤</dt>
-            <dd>
-              {editable &&
-              onMilestone &&
-              milestones &&
-              milestones.length > 0 ? (
-                <Select
-                  aria-label="마일스톤 변경"
-                  value={task.milestone?.id ?? ""}
-                  disabled={milestonePending}
-                  onChange={(event) => onMilestone(event.target.value)}
-                >
-                  <option value="">없음</option>
-                  {milestones.map((milestone) => (
-                    <option key={milestone.id} value={milestone.id}>
-                      {milestone.name}
-                    </option>
-                  ))}
-                </Select>
-              ) : task.milestone ? (
-                <>
-                  {task.milestone.name}
-                  {task.milestone.dueDate && (
-                    <span className="text-xs text-muted">
-                      {formatDate(task.milestone.dueDate)}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span className="text-muted">없음</span>
-              )}
-            </dd>
+            <dd>{githubMilestone}</dd>
           </div>
         )}
         {task.type === "DEV" && task.scope !== "PERSONAL" && (
@@ -377,35 +290,5 @@ export function TaskProperties({
         )}
       </dl>
     </aside>
-  );
-}
-
-function AgentQueueRow({
-  item,
-}: {
-  readonly item: NonNullable<TaskDetail["agentQueue"]>;
-}) {
-  // ponytail: 처음 그린 시각으로 선점 만료를 본다. 서버도 만료된 선점을 대기로 보내므로 폴링이 맞춰 준다.
-  const [now] = useState(() => Date.now());
-  const label = agentQueueLabel(item, now);
-  const claimed = label === "에이전트 진행 중";
-  return (
-    <div>
-      <dt>에이전트</dt>
-      <dd className="grid gap-1">
-        <span>
-          <Badge className="badge-blue">{label}</Badge>
-        </span>
-        {claimed && item.claimedBy && (
-          <span className="text-xs text-muted">{item.claimedBy.name}</span>
-        )}
-        {item.note && <span className="text-sm">{item.note}</span>}
-        {item.dueAt && (
-          <span className="text-xs text-muted">
-            기한 {formatDate(item.dueAt)}
-          </span>
-        )}
-      </dd>
-    </div>
   );
 }

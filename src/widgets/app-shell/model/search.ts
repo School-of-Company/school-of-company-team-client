@@ -1,22 +1,9 @@
-import {
-  incidentSeverities,
-  incidentStatusLabels,
-  severityLabels,
-  type IncidentStatus,
-} from "@/entities/incident";
-import {
-  kindLabels as documentKindLabels,
-  knowledgeStatusLabels,
-  type KnowledgeKind,
-  type KnowledgeStatus,
-} from "@/entities/knowledge";
 import { statusLabels, type TaskStatus } from "@/entities/task";
-import { tierLabels, type ServiceTier } from "@/entities/service";
 import { routes } from "@/shared/config";
 
 // 계약: 서버 docs/spec/s8-rules-search.md 5절. 읽기 정책(개인 업무 본인만, 비공개 원본은 현재 GitHub 권한까지)은 서버가 건다.
-export type SearchType =
-  "TASK" | "DOCUMENT" | "INCIDENT" | "SERVICE" | "SPRINT" | "WHITEBOARD";
+// 문서, 장애, 서비스 묶음은 없어졌다. 서버가 보내도 화면은 모르는 type 으로 보고 뺀다.
+export type SearchType = "TASK" | "SPRINT" | "WHITEBOARD" | (string & {});
 export type SearchItem = {
   readonly type: SearchType;
   readonly id: string;
@@ -41,18 +28,12 @@ export type SearchResponse = {
 /** 서버 SearchType 순서와 같다(묶음 순서). */
 export const searchTypes = [
   "TASK",
-  "DOCUMENT",
-  "INCIDENT",
-  "SERVICE",
   "SPRINT",
   "WHITEBOARD",
 ] as const satisfies readonly SearchType[];
 export type SupportedSearchType = (typeof searchTypes)[number];
 export const searchTypeLabels: Readonly<Record<SupportedSearchType, string>> = {
   TASK: "업무",
-  DOCUMENT: "문서",
-  INCIDENT: "장애",
-  SERVICE: "서비스",
   SPRINT: "스프린트",
   WHITEBOARD: "화이트보드",
 };
@@ -92,12 +73,6 @@ export function itemHref(item: SearchItem): string | null {
   switch (item.type) {
     case "TASK":
       return routes.task(item.id);
-    case "DOCUMENT":
-      return routes.doc(item.id);
-    case "INCIDENT":
-      return routes.incident(item.id);
-    case "SERVICE":
-      return item.key ? routes.service(item.key) : null;
     case "SPRINT":
       return item.projectId
         ? routes.projectSprint(item.projectId, item.id)
@@ -125,29 +100,6 @@ export function itemMeta(item: SearchItem): readonly string[] {
       context,
     ].filter((value): value is string => !!value);
   }
-  // 문서·사고는 서버가 제목·상태·종류/심각도만 준다(연결 업무 정보는 응답에 없다).
-  if (item.type === "DOCUMENT")
-    return [
-      item.status
-        ? (knowledgeStatusLabels[item.status as KnowledgeStatus] ?? item.status)
-        : null,
-      item.context
-        ? (documentKindLabels[item.context as KnowledgeKind] ?? item.context)
-        : null,
-    ].filter((value): value is string => !!value);
-  if (item.type === "INCIDENT") {
-    const severity = incidentSeverities.find((value) => value === item.context);
-    return [
-      severity ? severityLabels[severity] : item.context,
-      item.status
-        ? (incidentStatusLabels[item.status as IncidentStatus] ?? item.status)
-        : null,
-    ].filter((value): value is string => !!value);
-  }
-  if (item.type === "SERVICE")
-    return item.context
-      ? [tierLabels[item.context as ServiceTier] ?? item.context]
-      : [];
   if (item.type === "SPRINT")
     return [
       item.status ? (sprintStatusLabels[item.status] ?? item.status) : null,

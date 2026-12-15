@@ -2,7 +2,7 @@ import Link from "next/link";
 import { routes } from "@/shared/config";
 import type { WhiteboardRef } from "../model/types";
 
-/** 업무·문서 상세의 연결된 화이트보드. 연결이 없으면 아무것도 그리지 않는다. */
+/** 업무 상세의 연결된 화이트보드. 연결이 없으면 아무것도 그리지 않는다. */
 export function WhiteboardChips({
   whiteboards,
 }: {

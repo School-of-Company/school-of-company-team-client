@@ -1,5 +1,5 @@
-import type { TaskAgentQueue } from "./agent-queue";
 import type { DevSignal } from "./dev-signal";
+import type { GithubMilestone } from "./github-milestone";
 
 export const taskStatuses = [
   "BACKLOG",
@@ -39,11 +39,6 @@ export type TaskPerson = {
   readonly username: string;
   readonly name: string;
 };
-export type TaskBucket = {
-  readonly id: string;
-  readonly name: string;
-  readonly archived: boolean;
-};
 export type TaskCard = {
   readonly id: string;
   readonly key: string | null;
@@ -58,8 +53,8 @@ export type TaskCard = {
   readonly status: TaskStatus;
   readonly priority: TaskPriority;
   readonly assignees: readonly TaskPerson[];
-  /** 단계 3: 서버가 아직 보내지 않으면 없을 수 있다. */
-  readonly planningBucket?: TaskBucket | null;
+  /** 연결된 GitHub 이슈의 마일스톤. 서버가 보내지 않으면 없다. */
+  readonly githubMilestone?: GithubMilestone | null;
   readonly reviewers?: readonly TaskPerson[];
   /** YYYY-MM-DD, 마감일 이하. 서버가 아직 보내지 않으면 없을 수 있다. */
   readonly startDate?: string | null;
@@ -93,18 +88,11 @@ export type TaskDetail = Omit<TaskCard, "reviewers"> & {
     readonly name: string;
     readonly status: "PLANNED" | "ACTIVE" | "CLOSED";
   } | null;
-  readonly milestone?: {
-    readonly id: string;
-    readonly name: string;
-    readonly dueDate: string | null;
-  } | null;
   /** s16: 조회자가 읽을 수 있는 연결된 화이트보드(연결한 순). 서버가 아직 보내지 않으면 없을 수 있다. */
   readonly whiteboards?: readonly {
     readonly id: string;
     readonly title: string;
   }[];
-  /** s23: 에이전트 대기열의 열린 항목. 없거나 서버가 아직 보내지 않으면 null·없음. */
-  readonly agentQueue?: TaskAgentQueue | null;
   readonly createdBy: string;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -131,9 +119,7 @@ export type CreateTask = {
   readonly status: TaskStatus;
   readonly startDate?: string;
   readonly deadline?: string;
-  readonly planningBucketId?: string;
   readonly reviewerIds?: readonly string[];
-  readonly milestoneId?: string;
   readonly size?: TaskSize;
 };
 export type DeadlineUpdate =
@@ -148,12 +134,8 @@ export type UpdateTask = DeadlineUpdate & {
   readonly assigneeIds?: readonly string[];
   /** null 은 시작일 해제. */
   readonly startDate?: string | null;
-  /** 빈 문자열은 버킷 해제. */
-  readonly planningBucketId?: string;
   /** 배열은 전체 교체, `[]`는 모두 해제. */
   readonly reviewerIds?: readonly string[];
-  /** 빈 문자열은 Milestone 해제. */
-  readonly milestoneId?: string;
   readonly blocked?: boolean;
   readonly blockedReason?: string;
   /** 생략은 유지, null 은 해제. */
@@ -163,6 +145,4 @@ export type MoveTask = {
   readonly status: TaskStatus;
   readonly prevId: string | null;
   readonly nextId: string | null;
-  /** 버킷 레인 사이 이동. 빈 문자열은 "버킷 없음" 레인. */
-  readonly planningBucketId?: string;
 };

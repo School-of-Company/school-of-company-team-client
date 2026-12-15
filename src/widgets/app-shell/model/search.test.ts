@@ -31,19 +31,9 @@ const response: SearchResponse = {
       items: [{ ...task, type: "DOCUMENT" }],
     },
     {
-      type: "SERVICE",
+      type: "WHITEBOARD",
       hasMore: false,
-      items: [
-        {
-          ...task,
-          type: "SERVICE",
-          id: "V1",
-          key: "auth-gw",
-          status: null,
-          context: "TIER1",
-          projectId: null,
-        },
-      ],
+      items: [{ ...task, type: "WHITEBOARD", id: "W1" }],
     },
     { type: "SPRINT", hasMore: false, items: [] },
   ],
@@ -51,54 +41,30 @@ const response: SearchResponse = {
 };
 
 test("only non-empty groups of types the screen can open are shown, in server order", () => {
+  // 없어진 문서 묶음은 서버가 보내도 뺀다.
   assert.deepEqual(
     visibleGroups(response).map((group) => group.type),
-    ["TASK", "DOCUMENT", "SERVICE"],
+    ["TASK", "WHITEBOARD"],
   );
   assert.deepEqual(
-    visibleGroups(response, "SERVICE").map((group) => group.type),
-    ["SERVICE"],
+    visibleGroups(response, "WHITEBOARD").map((group) => group.type),
+    ["WHITEBOARD"],
   );
   assert.deepEqual(visibleGroups(undefined), []);
 });
 
 test("types the server cannot search yet are left out of the filter without notice", () => {
-  assert.deepEqual(availableTypes(response), [
-    "TASK",
-    "DOCUMENT",
-    "INCIDENT",
-    "SERVICE",
-    "WHITEBOARD",
-  ]);
-  assert.deepEqual(availableTypes(undefined), [
-    "TASK",
-    "DOCUMENT",
-    "INCIDENT",
-    "SERVICE",
-    "SPRINT",
-    "WHITEBOARD",
-  ]);
-  assert.deepEqual(
-    availableTypes({ ...response, unavailableTypes: ["DOCUMENT", "INCIDENT"] }),
-    ["TASK", "SERVICE", "SPRINT", "WHITEBOARD"],
-  );
+  assert.deepEqual(availableTypes(response), ["TASK", "WHITEBOARD"]);
+  assert.deepEqual(availableTypes(undefined), ["TASK", "SPRINT", "WHITEBOARD"]);
 });
 
 test("results link to their own screens", () => {
   assert.equal(itemHref(task), "/tasks/T142");
   assert.equal(
-    itemHref({ ...task, type: "SERVICE", key: "auth-gw" }),
-    "/services/auth-gw",
-  );
-  assert.equal(
     itemHref({ ...task, type: "SPRINT", id: "S1" }),
     "/projects/P1/sprints/S1",
   );
-  assert.equal(itemHref({ ...task, type: "DOCUMENT", id: "D1" }), "/docs/D1");
-  assert.equal(
-    itemHref({ ...task, type: "INCIDENT", id: "I1" }),
-    "/incidents/I1",
-  );
+  assert.equal(itemHref({ ...task, type: "DOCUMENT", id: "D1" }), null);
   assert.equal(
     itemHref({ ...task, type: "WHITEBOARD", id: "W1" }),
     "/whiteboards/W1",
@@ -112,10 +78,6 @@ test("meta shows readable status and scope", () => {
     ["진행 중", "개인"],
   );
   assert.deepEqual(
-    itemMeta({ ...task, type: "SERVICE", status: null, context: "TIER1" }),
-    ["1등급"],
-  );
-  assert.deepEqual(
     itemMeta({ ...task, type: "SPRINT", status: "ACTIVE", context: "HUB" }),
     ["진행 중", "HUB"],
   );
@@ -123,34 +85,6 @@ test("meta shows readable status and scope", () => {
     itemMeta({ ...task, type: "WHITEBOARD", status: null, context: "TEAM" }),
     ["팀 공용"],
   );
-});
-
-test("documents and incidents show their own status, kind and severity", () => {
-  const base = { ...task, key: null, projectId: null };
-  assert.deepEqual(
-    itemMeta({
-      ...base,
-      type: "DOCUMENT",
-      status: "PUBLISHED",
-      context: "RUNBOOK",
-    }),
-    ["게시", "Runbook"],
-  );
-  for (const [severity, label] of [
-    ["SEV1", "치명"],
-    ["SEV2", "높음"],
-    ["SEV3", "보통"],
-  ]) {
-    assert.deepEqual(
-      itemMeta({
-        ...base,
-        type: "INCIDENT",
-        status: "MITIGATED",
-        context: severity,
-      }),
-      [label, "완화됨"],
-    );
-  }
 });
 
 test("arrow keys move through all results and wrap", () => {

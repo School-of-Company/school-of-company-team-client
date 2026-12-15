@@ -51,31 +51,23 @@ export type TeamStats = {
       readonly carryOverRate: number | null;
     };
   };
-  /** 팀 통계에서 프로젝트 필터가 없을 때만. 개인 통계와 프로젝트 필터는 null. */
-  readonly ops: {
-    readonly incidentsPerWeek: readonly WeekCount[];
-    readonly incidentCount: number;
-    readonly meanTimeToMitigateHours: number | null;
-    readonly meanTimeToResolveHours: number | null;
-    readonly deploysPerWeek: readonly WeekCount[];
-    readonly deployCount: number;
+  /** 팀 통계만. 개인 통계는 null. 서버가 보내지 않으면 없다. */
+  readonly projects?: readonly StatsProject[] | null;
+};
+
+/**
+ * 업무 완료 수는 예전 응답(`milestones.taskDone`)이나 새 응답(`taskDone`) 어느 쪽으로 와도 읽는다.
+ * 둘 다 없으면 진행 칸을 그리지 않는다.
+ */
+export type StatsProject = {
+  readonly id: string;
+  readonly key: string;
+  readonly name: string;
+  readonly stage: ProjectStage;
+  readonly taskTotal?: number;
+  readonly taskDone?: number;
+  readonly milestones?: {
+    readonly taskTotal?: number;
+    readonly taskDone?: number;
   } | null;
-  /** 팀 통계만. 개인 통계는 null. */
-  readonly projects:
-    | readonly {
-        readonly id: string;
-        readonly key: string;
-        readonly name: string;
-        readonly stage: ProjectStage;
-        readonly milestones: {
-          readonly total: number;
-          readonly planned: number;
-          readonly inProgress: number;
-          readonly done: number;
-          readonly delayed: number;
-          readonly taskTotal: number;
-          readonly taskDone: number;
-        };
-      }[]
-    | null;
 };

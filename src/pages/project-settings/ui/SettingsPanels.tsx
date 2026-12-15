@@ -12,24 +12,20 @@ import {
   NotificationSettingsForm,
   notificationPolicy,
 } from "@/features/notification-settings";
-import { IntakeFormSettings } from "@/features/manage-intake-forms";
 import { routes } from "@/shared/config";
 import { Badge, EmptyState, InfoTip, Skeleton } from "@/shared/ui";
-import { AutomationSettings } from "@/widgets/automation-rules";
 import type { SettingsProps } from "../model/props";
 import {
   resolveSection,
   sectionPath,
   sectionSegment,
   settingsSections,
-  visibleSections,
   type SettingsSection,
 } from "../model/sections";
 import { GeneralSettings } from "./GeneralSettings";
 import { ProjectImageSettings } from "./ProjectImageSettings";
 import { MemberSettings } from "./MemberSettings";
 import { PartSettings } from "./PartSettings";
-import { BucketSettings } from "./BucketSettings";
 import { ArchiveProjectSection } from "./ArchiveProjectSection";
 import { Panel, SettingsSection as Section } from "./Panel";
 import { UnsavedChangesGuard, useUnsavedChanges } from "./UnsavedChanges";
@@ -116,7 +112,7 @@ export function SettingsPanels(props: SettingsProps) {
   const manager =
     props.user.role === "LEAD" || props.project.pmUserId === props.user.id;
   const legacyTab = search?.get("tab") ?? null;
-  const section = resolveSection(sectionSegment(pathname), legacyTab, manager);
+  const section = resolveSection(sectionSegment(pathname), legacyTab);
   const settingsPath = routes.projectSettings(props.project.id);
   const canonical = sectionPath(settingsPath, section);
   // 예전 `?tab=` 주소와 볼 수 없는 섹션 주소는 같은 화면을 그린 채 주소만 바꾼다(기록을 늘리지 않는다).
@@ -150,7 +146,7 @@ export function SettingsPanels(props: SettingsProps) {
       <div className="settings-columns">
         <SectionNav
           current={section}
-          links={visibleSections(manager).map(({ id, label }) => ({
+          links={settingsSections.map(({ id, label }) => ({
             id,
             label,
             href: sectionPath(settingsPath, id),
@@ -198,7 +194,6 @@ export function SettingsPanels(props: SettingsProps) {
                   description="저장소와 채널 연동은 헤드 어드민이나 PM이 관리해요."
                 />
               ))}
-            {section === "buckets" && <BucketSettings {...props} />}
             {section === "notifications" && (
               <Panel title="Discord 알림" info={notificationPolicy}>
                 <NotificationSettingsForm
@@ -212,20 +207,6 @@ export function SettingsPanels(props: SettingsProps) {
                   }
                 />
               </Panel>
-            )}
-            {/* 자동화 내부는 따로 다시 짜는 중이라 자리만 옮긴다. */}
-            {section === "automation" && (
-              <AutomationSettings
-                project={props.project}
-                activeUserIds={new Set(props.candidates.map((user) => user.id))}
-                editable={permissions.manage}
-              />
-            )}
-            {section === "intake" && (
-              <IntakeFormSettings
-                projectId={props.project.id}
-                editable={permissions.manage}
-              />
             )}
           </Section>
         </div>

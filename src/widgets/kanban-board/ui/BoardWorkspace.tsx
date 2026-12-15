@@ -8,6 +8,7 @@ import {
   taskKeys,
   taskQueries,
   boardFilterKeys,
+  withoutRemovedBoardParams,
   type BoardSort,
   type TaskCard,
   type TaskScope,
@@ -23,7 +24,6 @@ import {
 } from "@/entities/project";
 import { activeUsersQueryOptions } from "@/entities/user";
 import { sprintQueries } from "@/entities/sprint";
-import { milestoneQueries } from "@/entities/milestone";
 import { taskGithubQueries } from "@/features/link-github-issue";
 import { TaskError } from "@/entities/task";
 import { normalizeApiError } from "@/shared/api";
@@ -51,25 +51,16 @@ export type BoardFilterProps = {
   readonly projects: readonly Project[];
   readonly people: readonly { readonly id: string; readonly name: string }[];
   readonly parts: readonly { readonly id: string; readonly name: string }[];
-  readonly buckets: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly archived: boolean;
-  }[];
   readonly personal: boolean;
   readonly repositories: readonly {
     readonly id: string;
     readonly fullName: string;
   }[];
-  /** 프로젝트 보드에서만: Sprint, Milestone 필터 선택지(단계 4). */
+  /** 프로젝트 보드에서만: Sprint 필터 선택지(단계 4). */
   readonly sprints?: readonly {
     readonly id: string;
     readonly name: string;
     readonly status: "PLANNED" | "ACTIVE" | "CLOSED";
-  }[];
-  readonly milestones?: readonly {
-    readonly id: string;
-    readonly name: string;
   }[];
 };
 
@@ -99,7 +90,6 @@ export function BoardWorkspace({
   // `?create=1` (from the 내 업무 list) opens the create dialog once on arrival.
   const [creating, setCreating] = useState<{
     readonly status: TaskStatus;
-    readonly bucketId?: string;
   } | null>(() =>
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("create") === "1"
@@ -122,6 +112,15 @@ export function BoardWorkspace({
         ? routes.team
         : routes.project(projectId ?? "");
   const selectedTask = pathname === boardPath ? params.get("task") : null;
+  // 없앤 축(버킷, 마일스톤)의 옛 쿼리는 주소에서도 지운다. 숨은 다른 보드가 주소를 바꾸지 않게 이 보드 경로에서만.
+  const legacySearch =
+    pathname === boardPath ? withoutRemovedBoardParams(search) : null;
+  useEffect(() => {
+    if (legacySearch === null) return;
+    router.replace(`${boardPath}${legacySearch ? `?${legacySearch}` : ""}`, {
+      scroll: false,
+    });
+  }, [legacySearch, boardPath, router]);
   useEffect(() => {
     if (selectedTask || !selectionTrigger.current) return;
     const previous = selectionTrigger.current;
@@ -146,10 +145,6 @@ export function BoardWorkspace({
     enabled: !!projectId,
   });
   const projects = useQuery(projectQueries.list());
-  const buckets = useQuery({
-    ...projectQueries.buckets(projectId ?? ""),
-    enabled: !!projectId,
-  });
   const repositories = useQuery({
     ...taskGithubQueries.repositories(projectId ?? ""),
     enabled: !!projectId,
@@ -158,27 +153,18 @@ export function BoardWorkspace({
     ...sprintQueries.list(projectId ?? ""),
     enabled: !!projectId,
   });
-  const milestones = useQuery({
-    ...milestoneQueries.list(projectId ?? ""),
-    enabled: !!projectId,
-  });
   const assignees = useQuery({
     ...activeUsersQueryOptions(),
     enabled: scope === "TEAM",
   });
-  const boardParams = new URLSearchParams(search);
+  const legacy = withoutRemovedBoardParams(search);
+  const boardParams = new URLSearchParams(legacy ?? search);
   boardParams.delete("task");
   boardParams.delete("column");
   if (scope !== "PERSONAL") boardParams.set("scope", scope);
   if (project.data) boardParams.set("project", project.data.key);
-  // 버킷 그룹은 프로젝트 보드 전용(계약 S-a). 공유 링크로 들어와도 400 대신 그룹 없이 보인다.
-  if (scope !== "PROJECT" && boardParams.get("groupBy") === "bucket")
-    boardParams.delete("groupBy");
   // `sprint=current`는 프로젝트가 하나일 때만 서버가 받는다(계약 3.7). 다른 보드는 Sprint 축이 없다.
-  if (scope !== "PROJECT") {
-    boardParams.delete("sprint");
-    boardParams.delete("milestone");
-  }
+  if (scope !== "PROJECT") boardParams.delete("sprint");
   const board = useQuery({
     ...taskQueries.board(boardParams.toString(), scope === "PERSONAL"),
     enabled: !projectId || !!project.data,
@@ -191,10 +177,7 @@ export function BoardWorkspace({
         : "manual";
   const groupValue = params.get("groupBy");
   const groupBy =
-    groupValue === "owner" ||
-    groupValue === "part" ||
-    groupValue === "reviewer" ||
-    (groupValue === "bucket" && scope === "PROJECT")
+    groupValue === "owner" || groupValue === "part" || groupValue === "reviewer"
       ? groupValue
       : null;
   const access =
@@ -297,19 +280,9 @@ export function BoardWorkspace({
                 .map((part) => [part.id, part]),
             ).values(),
           ],
-          buckets: buckets.data ?? [
-            ...new Map(
-              cards
-                .flatMap((card) =>
-                  card.planningBucket ? [card.planningBucket] : [],
-                )
-                .map((bucket) => [bucket.id, bucket]),
-            ).values(),
-          ],
           personal: scope === "PERSONAL",
           repositories: repositories.data ?? [],
           sprints: sprints.data ?? [],
-          milestones: milestones.data ?? [],
         })}
         <BoardViewControls
           search={search}
@@ -337,11 +310,6 @@ export function BoardWorkspace({
             sort={sort}
             groupBy={groupBy}
             laneScope={pathname ?? ""}
-            archivedBuckets={
-              buckets.data
-                ?.filter((bucket) => bucket.archived)
-                .map((bucket) => bucket.id) ?? []
-            }
             visibleStatus={
               taskStatuses.find((status) => status === params.get("column")) ??
               "BACKLOG"
@@ -383,15 +351,7 @@ export function BoardWorkspace({
               change(next.toString());
             }}
             onCreate={
-              canCreate
-                ? (status, laneKey) =>
-                    setCreating({
-                      status,
-                      ...(groupBy === "bucket" && laneKey
-                        ? { bucketId: laneKey }
-                        : {}),
-                    })
-                : undefined
+              canCreate ? (status) => setCreating({ status }) : undefined
             }
           />
         </div>
@@ -400,9 +360,6 @@ export function BoardWorkspace({
         <BoardCreateDialog
           scope={scope}
           initialStatus={creating.status}
-          initialBucketId={creating.bucketId}
-          buckets={buckets.data ?? []}
-          milestones={milestones.data ?? []}
           project={project.data}
           people={people}
           onClose={() => {

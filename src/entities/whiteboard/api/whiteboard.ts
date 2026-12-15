@@ -61,19 +61,13 @@ export const whiteboardApi = {
   },
   links: async (id: string) =>
     (await api.get<WhiteboardLinks>(`${path(id)}/links`)).data,
-  addLink: async (
-    id: string,
-    target: { readonly taskId: string } | { readonly documentId: string },
-  ) => (await api.post<WhiteboardLinks>(`${path(id)}/links`, target)).data,
+  addLink: async (id: string, target: { readonly taskId: string }) =>
+    (await api.post<WhiteboardLinks>(`${path(id)}/links`, target)).data,
   removeLink: async (id: string, linkId: string) => {
     await api.delete(`${path(id)}/links/${encodeURIComponent(linkId)}`);
   },
-  /** 읽을 수 있는 업무·문서만 돌아온다(검색이 읽기 정책을 건다). */
-  searchTargets: async (
-    type: "TASK" | "DOCUMENT",
-    query: string,
-    signal?: AbortSignal,
-  ) => {
+  /** 읽을 수 있는 업무만 돌아온다(검색이 읽기 정책을 건다). */
+  searchTargets: async (type: "TASK", query: string, signal?: AbortSignal) => {
     const { data } = await api.get<{
       readonly groups: readonly {
         readonly type: string;
@@ -179,7 +173,7 @@ export const whiteboardQueries = {
       queryKey: whiteboardKeys.links(id),
       queryFn: () => whiteboardApi.links(id),
     }),
-  linkCandidates: (type: "TASK" | "DOCUMENT", query: string) =>
+  linkCandidates: (type: "TASK", query: string) =>
     queryOptions({
       queryKey: ["whiteboards", "link-candidates", type, query] as const,
       queryFn: ({ signal }) => whiteboardApi.searchTargets(type, query, signal),

@@ -72,32 +72,3 @@ test("스프린트 종료 대화상자를 닫으면 종료 버튼으로 돌아�
     defaultCarryOver: { target: "NONE" },
   });
 });
-
-test("연 요소가 사라지면(삭제한 마일스톤 행) 포커스는 body 가 아니라 본문으로 간다", async ({
-  page,
-}) => {
-  const name = `포커스 ${unique()}`;
-  await api(
-    "POST",
-    `/api/v1/projects/${seed.project.id}/milestones`,
-    seed.admin,
-    {
-      name,
-    },
-  );
-  await signIn(page, seed.admin);
-  await page.goto(`/projects/${seed.project.id}/milestones`);
-  const row = page.getByRole("button", { name: new RegExp(name) });
-  await row.focus();
-  await page.keyboard.press("Enter");
-  const panel = page.getByRole("dialog", { name });
-  await expect(panel).toBeVisible();
-  await panel.getByRole("button", { name: "삭제" }).press("Enter");
-  await panel
-    .getByRole("group", { name: "삭제 확인" })
-    .getByRole("button", { name: "삭제" })
-    .press("Enter");
-  await expect(panel).toBeHidden();
-  await expect(row).toHaveCount(0);
-  await expect(page.locator("main#main-content")).toBeFocused();
-});

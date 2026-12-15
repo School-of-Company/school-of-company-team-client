@@ -83,7 +83,7 @@ function SprintList({ project, manages }: PlanningContext) {
             title="아직 스프린트가 없어요"
             description={
               manages
-                ? "기간과 목표를 정해 첫 스프린트를 만들고, 버킷이나 검토 필요 업무를 넣으세요."
+                ? "기간과 목표를 정해 첫 스프린트를 만들고, 검토 필요 업무를 넣으세요."
                 : "PM 또는 헤드 어드민이 스프린트를 만들면 여기에 보여요."
             }
           />

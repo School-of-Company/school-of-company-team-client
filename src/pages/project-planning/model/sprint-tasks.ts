@@ -22,15 +22,11 @@ export const openStatuses: readonly TaskStatus[] = taskStatuses.filter(
   (status) => status !== "DONE",
 );
 
-/** 계획 원천: 검토 필요, 버킷별(미완료), 버킷 없음(미완료), 미완료 전체. 값은 URL 에 그대로 둔다. */
+/** 계획 원천: 검토 필요, 미완료 전체. 값은 URL 에 그대로 둔다. */
 export function sourceParams(projectKey: string, source: string) {
   const params = new URLSearchParams({ project: projectKey, sprint: "none" });
   if (source === "backlog") params.set("status", "BACKLOG");
-  else {
-    params.set("status", openStatuses.join(","));
-    if (source.startsWith("bucket:")) params.set("bucket", source.slice(7));
-    else if (source === "no-bucket") params.set("bucket", "none");
-  }
+  else params.set("status", openStatuses.join(","));
   return params.toString();
 }
 

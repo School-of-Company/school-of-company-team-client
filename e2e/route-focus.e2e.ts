@@ -54,8 +54,7 @@ test("쿼리만 바뀌는 조작(그룹 선택)은 포커스를 그 자리에 �
   await chip.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox")).toBeVisible();
-  // 그룹 없음 → 버킷별 → 담당자별
-  await page.keyboard.press("ArrowDown");
+  // 그룹 없음 → 담당자별
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/groupBy=owner/);
@@ -106,7 +105,7 @@ test("뒤로가기는 이전 스크롤 위치를 지키고(본문 포커스가 �
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
 });
 
-test("사이드바 서비스 링크로 이동하면 본문으로 포커스가 가고 새 화면 제목을 한 번만 알린다", async ({
+test("사이드바 통계 링크로 이동하면 본문으로 포커스가 가고 새 화면 제목을 한 번만 알린다", async ({
   page,
 }) => {
   await signIn(page, seed.member.tokens);
@@ -124,18 +123,18 @@ test("사이드바 서비스 링크로 이동하면 본문으로 포커스가 �
       if (text) seen.push(text);
     }).observe(region, { childList: true, characterData: true, subtree: true });
   }, live);
-  const link = page.getByRole("link", { name: "서비스", exact: true }).first();
+  const link = page.getByRole("link", { name: "통계", exact: true }).first();
   await link.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/services$/);
+  await expect(page).toHaveURL(/\/stats$/);
   await expect(page.locator(main)).toBeFocused();
-  await expect(page.locator(live)).toHaveText("서비스 화면");
+  await expect(page.locator(live)).toHaveText("통계 화면");
   // 1초 정착 타이머와 5초 관찰이 끝날 때까지 기다려도 다시 알리지 않는다.
   await page.waitForTimeout(5500);
   expect(
     await page.evaluate(
       () => (window as unknown as { announced: string[] }).announced,
     ),
-  ).toEqual(["서비스 화면"]);
+  ).toEqual(["통계 화면"]);
   await expect(page.locator(main)).toBeFocused();
 });
