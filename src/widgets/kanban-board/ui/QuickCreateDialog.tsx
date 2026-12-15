@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { projectAccess, projectQueries } from "@/entities/project";
 import { activeUsersQueryOptions } from "@/entities/user";
-import { Field, Select } from "@/shared/ui";
+import { Field, Select, Skeleton } from "@/shared/ui";
 import {
   defaultPlace,
   placeProjectId,
@@ -50,8 +50,6 @@ export function QuickCreateDialog({
     ...activeUsersQueryOptions(),
     enabled: place === "TEAM",
   });
-  // 기본 프로젝트를 확인하는 동안은 창을 열지 않는다(프로젝트 화면이면 보통 캐시에 있다).
-  if (chosen === null && projectId !== null && detail.isPending) return null;
   const project = placeProjectId(place) ? detail.data : undefined;
   const options = (projects.data ?? []).filter((item) => !item.archived);
   return (
@@ -98,10 +96,24 @@ export function QuickCreateDialog({
               ))}
             </Select>
           </Field>
-          {placeProjectId(place) && detail.isPending && (
+          {fallback && (
             <p role="status" className="mt-2 text-sm text-muted">
-              프로젝트를 확인하는 중이에요.
+              {detail.isError
+                ? "지금 보는 프로젝트를 불러오지 못해 개인 업무로 열었어요."
+                : "지금 보는 프로젝트에는 업무를 등록할 수 없어 개인 업무로 열었어요."}
             </p>
+          )}
+          {placeProjectId(place) && detail.isPending && (
+            // 입력 폼과 비슷한 높이를 잡아 프로젝트가 오면 창이 크게 늘어나지 않게 한다.
+            <div
+              role="status"
+              aria-label="프로젝트를 확인하는 중"
+              className="mt-5 grid gap-4"
+            >
+              <Skeleton className="h-10" />
+              <Skeleton className="h-24" />
+              <Skeleton className="h-10 w-1/2" />
+            </div>
           )}
           {placeProjectId(place) && detail.isError && (
             <p role="alert" className="mt-2 text-sm text-danger">
