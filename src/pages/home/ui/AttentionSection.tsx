@@ -94,10 +94,10 @@ export function AttentionSection({
             value={projectId ?? ""}
             onChange={(event) => changeScope(event.target.value)}
           >
-            <option value="">내 업무</option>
+            <option value="">내 업무 기준</option>
             {managed.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.key} {item.name}
+                {item.name} 전체
               </option>
             ))}
           </Select>
