@@ -4,19 +4,31 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // 서비스와 장애는 운영 화면의 탭이 됐다. 쿼리(?view=graph, ?status=resolved)는 그대로 넘어간다. 상세 주소는 그대로다.
+  // 없앤 화면(운영, 문서, 달력, 요구사항, 실험실, 마일스톤)의 옛 링크는 가까운 화면으로 보낸다.
+  // `:path*`는 조각이 없을 때도 맞아서 `/ops`와 `/ops/x`를 함께 받는다.
   async redirects() {
+    const home = [
+      "ops",
+      "services",
+      "incidents",
+      "docs",
+      "requirements",
+      "labs",
+      "intake",
+    ];
+    const projectTabs = ["docs", "milestones", "calendar", "requirements"];
     return [
-      {
-        source: "/services",
-        destination: "/ops?tab=services",
+      ...home.map((path) => ({
+        source: `/${path}/:path*`,
+        destination: "/",
         permanent: false,
-      },
-      {
-        source: "/incidents",
-        destination: "/ops?tab=incidents",
+      })),
+      { source: "/calendar", destination: "/me", permanent: false },
+      ...projectTabs.map((tab) => ({
+        source: `/projects/:projectId/${tab}/:path*`,
+        destination: "/projects/:projectId",
         permanent: false,
-      },
+      })),
     ];
   },
   turbopack: {
