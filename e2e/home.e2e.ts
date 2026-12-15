@@ -423,8 +423,11 @@ test("60초 폴링 동안 인박스 행이 사라지거나 스켈레톤으로 �
 test("인박스 API가 404를 주면 다음 조회에서 바로 마지막 내용을 비운다", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await open(page, seed.member.tokens, "/");
   await expect(page.getByText(titles.progress).first()).toBeVisible();
+  // 기본 staleTime(10초) 안에는 창 복귀로 다시 받지 않는다. 그 뒤에 창 복귀를 낸다.
+  await page.waitForTimeout(11_000);
   await page.route("**/api/v1/me/inbox", (route) =>
     route.fulfill({
       status: 404,
