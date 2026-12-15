@@ -7,7 +7,6 @@ import { formatDate } from "@/shared/lib";
 import {
   Badge,
   Button,
-  Checkbox,
   CopyField,
   Dialog,
   ErrorState,
@@ -31,6 +30,10 @@ export function CalendarFeedInfo() {
       <span className="block">
         내 업무 마감과 스프린트 기간을 Google Calendar, Apple Calendar,
         Outlook에서 구독해요. 달력 앱이 몇 시간마다 새로 가져와요.
+      </span>
+      <span className="block">
+        팀 캘린더는 내가 참여한 프로젝트의 업무 마감과 스프린트를 담당자와
+        상관없이 담아요. 팀 공용 업무와 개인 업무는 빠져요.
       </span>
       <span className="block">
         비공개 원본 업무는 제목 없이 비공개 업무로만 보여요.
@@ -71,7 +74,6 @@ function SubscribeSteps() {
 }
 
 function CreatedFeed({ feed }: { readonly feed: CreatedCalendarFeed }) {
-  const [team, setTeam] = useState(false);
   return (
     <div className="grid gap-5">
       <p
@@ -81,27 +83,12 @@ function CreatedFeed({ feed }: { readonly feed: CreatedCalendarFeed }) {
         이 주소는 지금 한 번만 보여 드려요. 주소만 있으면 누구나 내 일정을 볼 수
         있으니 달력 앱에만 넣고 다른 곳에 붙여 넣지 마세요.
       </p>
-      <CopyField id="calendar-feed-url" label="내 일정 주소" value={feed.url} />
-      <div className="flex items-center gap-1">
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={team}
-            onChange={(event) => setTeam(event.target.checked)}
-          />
-          팀 일정도 구독
-        </label>
-        <InfoTip label="팀 일정 설명">
-          내가 참여한 프로젝트의 업무 마감과 스프린트를 담당자와 상관없이
-          담아요. 팀 공용 업무와 개인 업무는 빠져요.
-        </InfoTip>
-      </div>
-      {team && (
-        <CopyField
-          id="calendar-feed-team-url"
-          label="팀 일정 주소"
-          value={feed.teamUrl}
-        />
-      )}
+      <CopyField id="calendar-feed-url" label="내 캘린더" value={feed.url} />
+      <CopyField
+        id="calendar-feed-team-url"
+        label="팀 캘린더"
+        value={feed.teamUrl}
+      />
       <SubscribeSteps />
     </div>
   );
