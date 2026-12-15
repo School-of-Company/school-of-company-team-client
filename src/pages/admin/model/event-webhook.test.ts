@@ -10,6 +10,7 @@ import {
   putEventWebhook,
 } from "../api/event-webhook";
 import {
+  deliveryErrorLabel,
   rotatesSecret,
   webhookRequest,
   withoutSecret,
@@ -125,4 +126,14 @@ test("saving the same url delivers nothing", async () => {
     },
   );
   assert.equal(delivered, false);
+});
+
+test("delivery errors read as short Korean text", () => {
+  assert.equal(deliveryErrorLabel("timeout"), "10초 안에 응답이 없었어요");
+  assert.equal(
+    deliveryErrorLabel("render_failed"),
+    "본문을 읽지 못해 보내지 않았어요",
+  );
+  assert.equal(deliveryErrorLabel("HTTP 502"), "받는 쪽이 실패로 응답했어요");
+  assert.equal(deliveryErrorLabel("something_new"), "something_new");
 });

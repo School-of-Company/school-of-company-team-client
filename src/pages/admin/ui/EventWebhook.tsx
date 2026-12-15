@@ -14,7 +14,6 @@ import {
   Field,
   InfoTip,
   Input,
-  ListSkeleton,
 } from "@/shared/ui";
 import {
   applyEventWebhook,
@@ -25,6 +24,7 @@ import {
   putEventWebhook,
 } from "../api/event-webhook";
 import {
+  deliveryErrorLabel,
   deliveryStatusLabels,
   MAX_WEBHOOK_URL,
   rotatesSecret,
@@ -88,7 +88,6 @@ function DeliveryRow({
     formatDate(delivery.createdAt, minute),
     `${delivery.attempts}회 시도`,
     delivery.httpStatus === null ? null : `HTTP ${delivery.httpStatus}`,
-    delivery.lastError,
   ].filter(Boolean);
   return (
     <li className="list-row flex-wrap gap-y-1">
@@ -109,9 +108,50 @@ function DeliveryRow({
             {deliveryStatusLabels[delivery.status]}
           </Badge>
         </div>
-        <p className="text-xs wrap-anywhere text-muted">{meta.join(", ")}</p>
+        <p className="text-xs wrap-anywhere text-muted">
+          {meta.join(", ")}
+          {delivery.lastError && (
+            <>
+              ,{" "}
+              <span title={delivery.lastError}>
+                {deliveryErrorLabel(delivery.lastError)}
+              </span>
+            </>
+          )}
+        </p>
       </div>
     </li>
+  );
+}
+
+/** 첫 로딩 자리. 꺼진 상태의 폼과 같은 마크업이라 불러온 뒤 높이가 흔들리지 않는다. */
+function EventWebhookSkeleton() {
+  return (
+    <div
+      className="grid gap-5"
+      role="status"
+      aria-busy="true"
+      aria-label="이벤트 웹훅 불러오는 중"
+    >
+      <div aria-hidden="true" className="grid gap-5">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Badge className="ui-skeleton-text">꺼짐</Badge>
+        </div>
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <span className="ui-skeleton-text justify-self-start text-sm font-medium">
+              받는 주소
+            </span>
+            <Input className="ui-skeleton-text" disabled tabIndex={-1} />
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button className="ui-skeleton-text" disabled tabIndex={-1}>
+              저장
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -145,14 +185,7 @@ export function EventWebhook() {
     },
   });
 
-  if (webhook.isPending)
-    return (
-      <ListSkeleton
-        label="이벤트 웹훅 불러오는 중"
-        rows={2}
-        rowClassName="h-12"
-      />
-    );
+  if (webhook.isPending) return <EventWebhookSkeleton />;
   if (webhook.isError)
     return (
       <ErrorState
@@ -272,6 +305,7 @@ export function EventWebhook() {
                 disabled={busy}
                 onClick={() => {
                   remove.reset();
+                  setError(null);
                   setConfirm("delete");
                 }}
               >

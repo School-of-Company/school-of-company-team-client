@@ -70,3 +70,20 @@ export const webhookEvents: Record<string, string> = {
 
 export const SIGNATURE_GUIDE_URL =
   "https://github.com/School-of-Company/school-of-company-team-server/blob/main/docs/ops/runbook.md#14-팀-이벤트-웹훅--n8n";
+
+// 서버 EventWebhookWorker 와 WebhookDelivery.Result.describe() 가 남기는 last_error 값.
+const deliveryErrors: Record<string, string> = {
+  not_configured: "웹훅을 끈 뒤라 보내지 않았어요",
+  render_failed: "본문을 읽지 못해 보내지 않았어요",
+  render_error: "본문을 만들다 실패했어요",
+  blocked: "차단된 주소라 보내지 않았어요",
+  timeout: "10초 안에 응답이 없었어요",
+  unreachable: "주소에 연결하지 못했어요",
+  bad_response: "응답을 읽지 못했어요",
+};
+
+/** 화면에 보일 짧은 이유. 모르는 값은 원문을 그대로 보인다. */
+export function deliveryErrorLabel(code: string): string {
+  if (/^HTTP \d{3}$/.test(code)) return "받는 쪽이 실패로 응답했어요";
+  return deliveryErrors[code] ?? code;
+}

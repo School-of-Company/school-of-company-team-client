@@ -62,14 +62,14 @@ function SubscribeSteps() {
           <dt className="font-medium">Apple Calendar</dt>
           <dd className="text-muted">
             Mac에서 파일, 새로운 캘린더 구독을 고르고 주소를 붙여 넣어요.
-            iPhone은 설정, 캘린더, 계정, 계정 추가, 기타, 구독 캘린더 추가
-            순서예요.
+            iPhone(iOS 18)은 설정 &gt; 앱 &gt; 캘린더 &gt; 캘린더 계정 &gt; 계정
+            추가 &gt; 기타 &gt; 구독 캘린더 추가 순서예요.
           </dd>
         </div>
         <div>
           <dt className="font-medium">Outlook</dt>
           <dd className="text-muted">
-            캘린더 추가, 웹에서 구독을 고르고 주소를 붙여 넣어요.
+            Outlook 웹에서 캘린더 추가, 웹에서 구독을 고르고 주소를 붙여 넣어요.
           </dd>
         </div>
       </dl>
@@ -198,6 +198,7 @@ export function CalendarFeed() {
               disabled={busy}
               onClick={() => {
                 remove.reset();
+                setError(null);
                 setConfirm("delete");
               }}
             >
