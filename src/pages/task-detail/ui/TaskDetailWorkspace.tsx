@@ -46,6 +46,7 @@ export function TaskDetailWorkspace({
     setDenied,
     changeStatus,
     changeSize,
+    changeField,
   } = useTaskDetail(taskId);
   const remove = useMutation({
     mutationFn: () => taskApi.delete(taskId),
@@ -125,6 +126,10 @@ export function TaskDetailWorkspace({
             sizePending={changeSize.isPending}
             onSize={(size) => {
               if (!changeSize.isPending) changeSize.mutate(size);
+            }}
+            fieldPending={changeField.isPending}
+            onField={(body, label) => {
+              if (!changeField.isPending) changeField.mutate({ body, label });
             }}
           />
           <TaskDescription task={data} />

@@ -932,7 +932,14 @@ html[data-sidebar-closed~="account"]
 }
 .sidebar-brand > a {
   min-height: var(--control-md);
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-1);
+  letter-spacing: -0.02em;
+}
+/* 접기 버튼 옆에서 팀 이름이 잘리지 않게 버튼을 작게 둔다. */
+.sidebar-brand > .ui-icon-button {
+  flex: none;
+  width: var(--control-sm);
+  height: var(--control-sm);
 }
 .app-topbar {
   border-color: var(--border);

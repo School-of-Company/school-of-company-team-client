@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { useAdminUsers, useAdminUserChange } from "../api/users";
+import { visibleUsername } from "@/entities/user";
 import { DiscordChannelForm } from "@/features/project-integrations";
 import { NotificationSettingsForm } from "@/features/notification-settings";
 import { settingsErrorMessage } from "@/features/project-settings";
@@ -102,9 +103,11 @@ export function AdminSettings({
                             <span className="font-medium break-all">
                               {item.name}
                             </span>
-                            <span className="block text-sm break-all text-muted">
-                              {item.username}
-                            </span>
+                            {visibleUsername(item.username) && (
+                              <span className="block text-sm break-all text-muted">
+                                {item.username}
+                              </span>
+                            )}
                           </th>
                           <td>
                             <Badge>{statuses[item.status]}</Badge>
