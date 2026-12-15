@@ -34,9 +34,12 @@ const isStatus = (value: string | null): value is RequirementStatus =>
 export function RequirementInbox({
   projectId,
   isLead,
+  managesForms = isLead,
 }: {
   readonly projectId?: string;
   readonly isLead: boolean;
+  /** 접수 양식을 만들 수 있는 사람(프로젝트는 PM, 헤드 어드민). 빈 화면에 바로 가기를 보인다. */
+  readonly managesForms?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
@@ -104,8 +107,22 @@ export function RequirementInbox({
               title="접수된 요구사항이 없어요"
               description={
                 projectId
-                  ? "프로젝트 설정의 접수 양식 탭에서 링크를 만들어 요청자에게 전달하세요."
+                  ? "접수 양식 링크를 만들어 요청자에게 전달하면 여기에 쌓여요."
                   : "외부 요청자가 접수 양식으로 제출하면 여기에 쌓여요."
+              }
+              action={
+                managesForms && (
+                  <Link
+                    href={
+                      projectId
+                        ? routes.projectSettings(projectId, "intake")
+                        : `${routes.admin}?tab=integrations#org-intake-heading`
+                    }
+                    className="ui-button ui-button-secondary"
+                  >
+                    접수 양식 만들기
+                  </Link>
+                )
               }
             />
           )
