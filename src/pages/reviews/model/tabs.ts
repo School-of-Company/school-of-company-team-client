@@ -25,12 +25,3 @@ export function repositoryOptions(
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label));
 }
-
-/** 저장소로 거른다. 서버 순서(대기 시작이 오래된 것부터)는 그대로 둔다. */
-export const byRepository = (
-  items: readonly ReviewPullRequest[],
-  repositoryId: string,
-) =>
-  repositoryId
-    ? items.filter((item) => String(item.repositoryId) === repositoryId)
-    : items;

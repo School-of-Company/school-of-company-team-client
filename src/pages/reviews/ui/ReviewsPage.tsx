@@ -24,7 +24,6 @@ import {
   SegmentedLinks,
 } from "@/shared/ui";
 import {
-  byRepository,
   parseTab,
   repositoryOptions,
   reviewTabs,
@@ -97,25 +96,27 @@ function ReviewsContent() {
           .flatMap((section) => section.items),
     }),
   );
+  // 저장소 필터는 서버가 건다(repositoryId). 선택지는 같은 프로젝트 범위의 거르지 않은 목록에서 만든다.
   const team = useKeptQuery(
     useQuery({
-      ...inboxQueries.teamReviews(projectId),
+      ...inboxQueries.teamReviews(projectId, repositoryId),
       enabled: tab === "team",
     }),
   );
-  const projects = useQuery({
-    ...projectQueries.list(),
+  const repositories = useQuery({
+    ...inboxQueries.teamReviews(projectId),
     enabled: tab === "team",
   });
+  const projects = useQuery(projectQueries.list(true));
+  const projectNames = new Map(
+    (projects.data ?? []).map((project) => [project.id, project.name]),
+  );
   const count =
     tab === "requested"
       ? settledData(requested)?.count
       : tab === "mine"
         ? settledData(mine)?.length
-        : (() => {
-            const data = settledData(team);
-            return data && byRepository(data.items, repositoryId).length;
-          })();
+        : settledData(team)?.count;
   // 경과 시간은 받은 시각 기준(렌더마다 바뀌지 않게).
   const now = Math.max(
     requested.dataUpdatedAt,
@@ -165,7 +166,10 @@ function ReviewsContent() {
               value={repositoryId}
               options={[
                 { value: "", label: "저장소 전체" },
-                ...repositoryOptions(team.data?.items ?? [], repositoryId),
+                ...repositoryOptions(
+                  repositories.data?.items ?? [],
+                  repositoryId,
+                ),
               ]}
               onChange={(value) =>
                 router.replace(href({ repo: value || null }))
@@ -182,7 +186,9 @@ function ReviewsContent() {
           skeleton={<ListSkeleton label="리뷰를 불러오는 중" rows={3} />}
           errorMessage={failed}
         >
-          {(data) => <Rows items={data.items} now={now} />}
+          {(data) => (
+            <Rows items={data.items} now={now} projectNames={projectNames} />
+          )}
         </QueryState>
       )}
       {tab === "mine" && (
@@ -213,17 +219,16 @@ function ReviewsContent() {
       {tab === "team" && (
         <QueryState
           query={team}
-          isEmpty={(data: ReviewQueue) =>
-            byRepository(data.items, repositoryId).length === 0
-          }
+          isEmpty={(data: ReviewQueue) => data.items.length === 0}
           empty={<EmptyState {...empties.team} />}
           skeleton={<ListSkeleton label="팀 리뷰를 불러오는 중" rows={3} />}
           errorMessage={failed}
         >
           {(data) => (
             <Rows
-              items={byRepository(data.items, repositoryId)}
+              items={data.items}
               now={now}
+              projectNames={projectNames}
               showPeople
             />
           )}
@@ -237,10 +242,13 @@ function ReviewsContent() {
 function Rows({
   items,
   now,
+  projectNames,
   showPeople = false,
 }: {
   readonly items: readonly ReviewPullRequest[];
   readonly now: number;
+  /** PR 저장소를 연결한 프로젝트 이름(`projectIds`). 목록에 없는 프로젝트는 뺀다. */
+  readonly projectNames: ReadonlyMap<string, string>;
   readonly showPeople?: boolean;
 }) {
   return (
@@ -249,18 +257,28 @@ function Rows({
         const reviewers = item.reviewers
           .map((reviewer) => reviewer.name ?? reviewer.githubLogin)
           .join(", ");
+        const projects = item.projectIds
+          .map((id) => projectNames.get(id))
+          .filter(Boolean)
+          .join(", ");
         return (
           <PullRequestRow
             key={`${item.repositoryId}:${item.number}`}
             pullRequest={item}
             now={now}
             extra={
-              showPeople &&
-              reviewers && (
-                <span className="inbox-people" title={`리뷰어 ${reviewers}`}>
-                  리뷰어 {reviewers}
-                </span>
-              )
+              <>
+                {projects && (
+                  <span className="inbox-people" title={projects}>
+                    {projects}
+                  </span>
+                )}
+                {showPeople && reviewers && (
+                  <span className="inbox-people" title={`리뷰어 ${reviewers}`}>
+                    리뷰어 {reviewers}
+                  </span>
+                )}
+              </>
             }
           />
         );
