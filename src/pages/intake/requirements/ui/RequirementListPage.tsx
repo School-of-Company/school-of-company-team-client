@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { projectQueries } from "@/entities/project";
+import { projectAccess, projectQueries } from "@/entities/project";
 import { TaskError } from "@/entities/task";
 import { isHeadAdmin, type User } from "@/entities/user";
 import { AuthGuard } from "@/features/auth";
@@ -56,7 +56,11 @@ function ProjectRequirements({
     <div className="grid min-w-0 gap-6 [overflow-wrap:anywhere] break-keep">
       <ProjectHeading project={project.data} user={user} />
       <Suspense fallback={<RequirementInboxSkeleton />}>
-        <RequirementInbox projectId={projectId} isLead={isHeadAdmin(user)} />
+        <RequirementInbox
+          projectId={projectId}
+          isLead={isHeadAdmin(user)}
+          managesForms={projectAccess(project.data, user).manages}
+        />
       </Suspense>
     </div>
   );

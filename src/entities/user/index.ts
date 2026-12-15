@@ -26,6 +26,7 @@ export {
   isHeadAdmin,
   userAvatarUrl,
   userDestination,
+  visibleUsername,
 } from "./model/types";
 export type {
   User,
