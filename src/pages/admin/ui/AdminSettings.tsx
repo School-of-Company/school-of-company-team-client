@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { useAdminUsers, useAdminUserChange } from "../api/users";
+import { EventWebhook, EventWebhookInfo } from "./EventWebhook";
 import { visibleUsername } from "@/entities/user";
 import { DiscordChannelForm } from "@/features/project-integrations";
 import { NotificationSettingsForm } from "@/features/notification-settings";
@@ -262,6 +263,18 @@ export function AdminSettings({
               팀 공용 업무 알림
             </h2>
             <NotificationSettingsForm projectId={null} editable />
+          </section>
+          <section
+            className="settings-card grid gap-5"
+            aria-labelledby="event-webhook-heading"
+          >
+            <div className="flex items-center gap-1">
+              <h2 id="event-webhook-heading" className="text-xl font-semibold">
+                이벤트 웹훅
+              </h2>
+              <EventWebhookInfo />
+            </div>
+            <EventWebhook />
           </section>
         </>
       )}
