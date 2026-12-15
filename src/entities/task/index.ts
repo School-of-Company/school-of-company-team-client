@@ -10,6 +10,7 @@ export {
   boardFilterKeys,
   boardRequestParams,
   changeBoardFilter,
+  withoutRemovedBoardParams,
   sortTaskCards,
   boardTotal,
   taskMoveAt,

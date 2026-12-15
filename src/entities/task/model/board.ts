@@ -21,6 +21,23 @@ export const boardFilterKeys = [
 export type BoardFilterKey = (typeof boardFilterKeys)[number];
 export type BoardSort = "manual" | "priority" | "deadline";
 
+/**
+ * 없앤 축(계획 버킷, Hub 마일스톤)의 옛 쿼리를 뺀다. 옛 공유 링크로 들어와도 서버에 보내지 않는다.
+ * 바뀐 것이 없으면 null 이다.
+ */
+export function withoutRemovedBoardParams(search: string): string | null {
+  const params = new URLSearchParams(search);
+  const removed =
+    params.has("bucket") ||
+    params.has("milestone") ||
+    params.get("groupBy") === "bucket";
+  if (!removed) return null;
+  params.delete("bucket");
+  params.delete("milestone");
+  if (params.get("groupBy") === "bucket") params.delete("groupBy");
+  return params.toString();
+}
+
 export function changeBoardFilter(
   search: string,
   key: BoardFilterKey,

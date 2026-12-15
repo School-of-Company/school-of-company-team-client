@@ -8,6 +8,7 @@ import {
   taskKeys,
   taskQueries,
   boardFilterKeys,
+  withoutRemovedBoardParams,
   type BoardSort,
   type TaskCard,
   type TaskScope,
@@ -111,6 +112,15 @@ export function BoardWorkspace({
         ? routes.team
         : routes.project(projectId ?? "");
   const selectedTask = pathname === boardPath ? params.get("task") : null;
+  // 없앤 축(버킷, 마일스톤)의 옛 쿼리는 주소에서도 지운다. 숨은 다른 보드가 주소를 바꾸지 않게 이 보드 경로에서만.
+  const legacySearch =
+    pathname === boardPath ? withoutRemovedBoardParams(search) : null;
+  useEffect(() => {
+    if (legacySearch === null) return;
+    router.replace(`${boardPath}${legacySearch ? `?${legacySearch}` : ""}`, {
+      scroll: false,
+    });
+  }, [legacySearch, boardPath, router]);
   useEffect(() => {
     if (selectedTask || !selectionTrigger.current) return;
     const previous = selectionTrigger.current;
@@ -147,13 +157,12 @@ export function BoardWorkspace({
     ...activeUsersQueryOptions(),
     enabled: scope === "TEAM",
   });
-  const boardParams = new URLSearchParams(search);
+  const legacy = withoutRemovedBoardParams(search);
+  const boardParams = new URLSearchParams(legacy ?? search);
   boardParams.delete("task");
   boardParams.delete("column");
   if (scope !== "PERSONAL") boardParams.set("scope", scope);
   if (project.data) boardParams.set("project", project.data.key);
-  // 버킷 그룹은 없어졌다. 옛 공유 링크로 들어와도 400 대신 그룹 없이 보인다.
-  if (boardParams.get("groupBy") === "bucket") boardParams.delete("groupBy");
   // `sprint=current`는 프로젝트가 하나일 때만 서버가 받는다(계약 3.7). 다른 보드는 Sprint 축이 없다.
   if (scope !== "PROJECT") boardParams.delete("sprint");
   const board = useQuery({

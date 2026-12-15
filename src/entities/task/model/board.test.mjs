@@ -8,6 +8,7 @@ import {
   boardTotal,
   laneDrop,
   laneTotal,
+  withoutRemovedBoardParams,
 } from "./board.ts";
 
 test("filter edits retain other axes and route context, deduplicate OR choices, and reset pagination", () => {
@@ -123,4 +124,15 @@ test("lane totals prefer server counts over truncated columns", () => {
     }),
     74,
   );
+});
+
+test("old bucket and milestone params are stripped and never sent to the board API", () => {
+  assert.equal(
+    withoutRemovedBoardParams("bucket=B1&milestone=M1&groupBy=bucket&owner=U1"),
+    "owner=U1",
+  );
+  assert.equal(withoutRemovedBoardParams("groupBy=owner&owner=U1"), null);
+  const sent = boardRequestParams("bucket=B1&milestone=M1&owner=U1");
+  assert.equal(sent.has("bucket"), false);
+  assert.equal(sent.has("milestone"), false);
 });
