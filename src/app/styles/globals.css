@@ -56,7 +56,7 @@
   min-height: var(--control-md);
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-md);
@@ -83,7 +83,7 @@
 }
 .ui-button-secondary {
   background: var(--surface-fill);
-  color: var(--gray-800);
+  color: var(--foreground-2);
 }
 .ui-button-secondary:hover:not(:disabled) {
   background: var(--surface-active);
@@ -141,10 +141,10 @@
 .ui-input {
   width: 100%;
   min-width: 0;
-  min-height: 42px;
-  padding: 0 14px;
+  min-height: var(--control-input);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-input);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--foreground);
   font-size: var(--text-md);
@@ -153,15 +153,15 @@
     box-shadow var(--dur-1) var(--ease-out);
 }
 .ui-input::placeholder {
-  color: var(--faint);
+  color: var(--muted);
 }
-.ui-input:hover:not(:disabled) {
+.ui-input:hover:not(:disabled, :focus-visible, [aria-invalid="true"]) {
   border-color: var(--muted);
 }
 .ui-input:focus-visible {
   border-color: var(--brand);
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 .ui-input[aria-invalid="true"] {
   border-color: var(--danger);
@@ -314,7 +314,7 @@ select.ui-input {
 .ui-segmented-option:has(input:checked) {
   background: var(--segment-active);
   color: var(--foreground);
-  box-shadow: 0 1px 3px rgb(0 27 55 / 0.1);
+  box-shadow: var(--shadow-card);
 }
 .ui-segmented-option:has(input:focus-visible) {
   outline: 2px solid var(--brand);
@@ -323,18 +323,22 @@ select.ui-input {
 
 /* Chip select: compact pill that opens a listbox. */
 .ui-chip-select-root {
+  min-width: 0;
+  max-width: 100%;
   position: relative;
 }
 .ui-chip-select {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   display: inline-flex;
   min-height: var(--control-sm);
   align-items: center;
   gap: var(--space-1);
-  padding: 0 10px 0 var(--space-3);
+  padding: 0 var(--space-2) 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-md);
   background: var(--surface-fill);
-  color: var(--gray-800);
+  color: var(--foreground-2);
   font-size: var(--text-sm);
   font-weight: 600;
   list-style: none;
@@ -344,7 +348,8 @@ select.ui-input {
     border-color var(--dur-1) var(--ease-out);
 }
 .ui-chip-select svg {
-  color: var(--faint);
+  flex-shrink: 0;
+  color: var(--muted);
 }
 .ui-chip-select:hover,
 .ui-chip-select[aria-expanded="true"] {
@@ -357,8 +362,8 @@ select.ui-input {
   top: calc(100% + 4px);
   right: 0;
   min-width: 11rem;
-  padding: 6px;
-  border-radius: 14px;
+  padding: var(--space-1-5);
+  border-radius: var(--radius-xl);
   background: var(--surface-raised);
   box-shadow: var(--shadow-overlay);
   outline: none;
@@ -370,7 +375,7 @@ select.ui-input {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   font-size: var(--text-md);
   cursor: pointer;
@@ -379,7 +384,10 @@ select.ui-input {
   background: var(--surface-hover);
 }
 .ui-chip-option[aria-selected="true"] {
-  font-weight: 500;
+  font-weight: 600;
+}
+.ui-chip-option:active {
+  background: var(--surface-active);
 }
 .ui-chip-option svg {
   color: var(--brand);
@@ -577,7 +585,7 @@ select.ui-input {
   max-height: calc(100dvh - 4rem);
   margin: auto;
   overflow-y: auto;
-  padding: 28px;
+  padding: clamp(var(--space-4), 5vw, var(--space-6));
   border: 0;
   border-radius: var(--radius-2xl);
   background: var(--surface-raised);
@@ -591,7 +599,8 @@ select.ui-input {
   margin-bottom: var(--space-4);
 }
 .ui-dialog > div:first-child h2 {
-  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 .ui-drawer {
@@ -606,10 +615,10 @@ select.ui-input {
 /* Badge: soft fill, TDS small badge. */
 .ui-badge {
   display: inline-flex;
-  min-height: 22px;
+  min-height: var(--badge-height);
   align-items: center;
-  gap: 4px;
-  padding: 0 8px;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--surface-fill);
   color: var(--foreground-2);
@@ -1064,7 +1073,7 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
   border-color: var(--border);
 }
 .project-nav .ui-nav-link {
-  min-height: 44px;
+  min-height: var(--control-touch);
   padding-inline: 2px;
   color: var(--muted);
   font-size: var(--text-md);
@@ -1164,7 +1173,7 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 /* #87 패널 규칙: 회색 채움 대신 1px 테두리와 카드 면(.settings-card 와 같은 값). */
@@ -1257,13 +1266,13 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
     align-items: start;
     gap: var(--space-1) var(--space-4);
   }
-  /* 입력 높이(42px)의 가운데에 라벨 첫 줄을 맞춘다. */
+  /* 입력 높이의 가운데에 라벨 첫 줄을 맞춘다. */
   .settings-field-label {
-    min-height: 42px;
+    min-height: var(--control-input);
   }
   .settings-field-value {
     display: flex;
-    min-height: 42px;
+    min-height: var(--control-input);
     align-items: center;
   }
   .settings-field > :not(.settings-field-label) {
@@ -1464,6 +1473,8 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
   gap: var(--space-3) var(--space-4);
 }
 .page-header h1 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -1471,7 +1482,8 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
 .page-subtitle {
   /* 집계가 늦게 와도 머리글 높이가 변하지 않게 한 줄을 늘 잡아 둔다. */
   min-height: 1lh;
-  margin-top: 2px;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -1484,6 +1496,8 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
   gap: var(--toolbar-gap);
 }
 .page-actions {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1502,16 +1516,19 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
 .list-row {
   position: relative;
   display: flex;
-  min-height: 52px;
+  min-height: var(--list-row-height);
   min-width: 0;
   align-items: center;
   gap: var(--space-3);
-  padding: 6px var(--space-4);
+  padding: var(--space-1-5) var(--space-4);
   border-radius: var(--radius-lg);
   transition: background-color var(--dur-1) var(--ease-out);
 }
-.list-row:hover {
+.list-row:hover:not(:active) {
   background: var(--surface-box);
+}
+.list-row:active {
+  background: var(--surface-active);
 }
 .list-row-main {
   display: flex;
@@ -2068,7 +2085,7 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
 }
 .board-card-title {
   display: block;
-  padding: 4px 0 10px;
+  padding: var(--space-1) 0 var(--space-3);
   font-size: var(--text-md);
   font-weight: 600;
   line-height: 1.45;
@@ -2294,7 +2311,7 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
 .task-detail .task-section-title {
   color: var(--foreground);
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: 700;
   margin-bottom: var(--space-3);
 }
 .task-detail .ui-markdown {
@@ -3015,8 +3032,10 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
 /* ───────────────────────── Touch and small screens ───────────────────────── */
 
 @media (pointer: coarse) {
-  .ui-button:not(.ui-button-sm),
-  .ui-input,
+  .ui-button,
+  .ui-input:not(.ui-textarea),
+  .ui-chip-select,
+  .ui-chip-option,
   .app-sidebar .ui-nav-link,
   .ui-drawer .ui-nav-link {
     min-height: var(--control-touch);
@@ -3098,13 +3117,15 @@ html[data-session-role="LEAD"] .ui-nav-link[data-provisional] {
 /* Empty and error states: one size everywhere (page, tab, panel), so switching
    filters or tabs never resizes the grey box. Loading placeholders use the same height. */
 .ui-empty {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   display: grid;
   height: var(--empty-height);
   overflow: hidden;
   align-content: center;
   justify-items: center;
   gap: var(--space-2);
-  padding: var(--space-6);
+  padding: clamp(var(--space-4), 5vw, var(--space-6));
   border-radius: var(--radius-xl);
   background: var(--surface-box);
   text-align: center;
@@ -4374,7 +4395,7 @@ a.search-option:hover {
   align-items: baseline;
   gap: var(--space-2);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
 }
 .home-row-title:hover > span:last-child {
   text-decoration: underline;
@@ -4475,6 +4496,7 @@ a.search-option:hover {
 }
 .members-table th,
 .members-table td {
+  font-variant-numeric: tabular-nums;
   padding: var(--space-4) var(--space-3);
   border-bottom: 1px solid var(--border);
   text-align: left;
@@ -4612,6 +4634,7 @@ a.search-option:hover {
   gap: var(--space-4);
 }
 .stats-section-title {
+  line-height: var(--leading-tight);
   font-size: var(--text-lg);
   font-weight: 700;
 }
