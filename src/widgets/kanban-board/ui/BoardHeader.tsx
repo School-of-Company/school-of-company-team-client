@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { boardTotal, type Board, type TaskScope } from "@/entities/task";
 import { ProjectAvatar, type ProjectDetail } from "@/entities/project";
-import { routes } from "@/shared/config";
-import { Button, Icon, SegmentedLinks } from "@/shared/ui";
+import { Button, Icon } from "@/shared/ui";
 
 export function BoardHeader({
   scope,
@@ -50,17 +49,8 @@ export function BoardHeader({
             </p>
           )}
         </div>
-        {/* 내 업무 목록(/)과 같은 자리, 같은 폭의 버튼이라 보기 전환이 움직이지 않는다. Issue 가져오기는 업무 등록 창 안에 있다. */}
+        {/* Issue 가져오기는 업무 등록 창 안에 있다. */}
         <div className="page-actions">
-          {scope === "PERSONAL" && (
-            <SegmentedLinks
-              label="보기"
-              items={[
-                { href: routes.home, label: "목록", active: false },
-                { href: routes.me, label: "보드", active: true },
-              ]}
-            />
-          )}
           {canCreate && (
             <Button onClick={onCreate}>
               <Icon name="plus" />

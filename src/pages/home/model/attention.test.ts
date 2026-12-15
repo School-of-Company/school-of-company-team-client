@@ -7,6 +7,7 @@ import {
   groupByRule,
   itemKey,
   seoulToday,
+  withoutInboxRules,
 } from "./attention";
 
 const item = (rule: AttentionItem["rule"], id: string): AttentionItem => ({
@@ -84,5 +85,21 @@ test("groups follow rule order and items the screen does not know are left out",
       ["MERGED_NOT_DONE", ["MERGED_NOT_DONE:m::"]],
       ["SPRINT_ENDING", ["SPRINT_ENDING:s1::"]],
     ],
+  );
+});
+
+test("홈 확인 필요 패널은 인박스와 겹치는 규칙을 뺀다", () => {
+  const attention = {
+    items: [
+      item("OVERDUE", "a"),
+      item("MERGED_NOT_DONE", "b"),
+      item("CI_FAILED", "c"),
+      item("SPRINT_ENDING", "d"),
+    ],
+    counts: {} as Attention["counts"],
+  };
+  assert.deepEqual(
+    withoutInboxRules(attention).items.map((entry) => entry.rule),
+    ["MERGED_NOT_DONE", "SPRINT_ENDING"],
   );
 });

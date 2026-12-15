@@ -61,3 +61,17 @@ export const itemKey = (item: AttentionItem) =>
       `${item.pullRequest.repositoryFullName}#${item.pullRequest.number}`,
     item.pullRequest?.reviewerLogin,
   ].join(":");
+
+/** 인박스가 이미 보여 주는 규칙(마감, 막힘, CI 실패, 리뷰 대기). 홈의 확인 필요 패널은 나머지만 보인다. */
+const inboxRules: ReadonlySet<AttentionRule> = new Set([
+  "OVERDUE",
+  "DUE_SOON",
+  "BLOCKED_TOO_LONG",
+  "CI_FAILED",
+  "REVIEW_OVERDUE",
+]);
+
+export const withoutInboxRules = (attention: Attention): Attention => ({
+  ...attention,
+  items: attention.items.filter((item) => !inboxRules.has(item.rule)),
+});
