@@ -15,6 +15,8 @@ export const routes = {
     `/projects/${encodeURIComponent(projectId)}/sprints`,
   projectSprint: (projectId: string, sprintId: string) =>
     `/projects/${encodeURIComponent(projectId)}/sprints/${encodeURIComponent(sprintId)}`,
+  projectTriage: (projectId: string) =>
+    `/projects/${encodeURIComponent(projectId)}/triage`,
   projectLinks: (projectId: string) =>
     `/projects/${encodeURIComponent(projectId)}/links`,
   projectWhiteboards: (projectId: string) =>

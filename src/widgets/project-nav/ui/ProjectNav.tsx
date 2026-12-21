@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   ProjectAvatar,
   projectAccess,
   type ProjectDetail,
 } from "@/entities/project";
+import { triageQueries, triageVisible } from "@/entities/triage";
 import type { User } from "@/entities/user";
 import { routes } from "@/shared/config";
 
@@ -22,13 +24,35 @@ export function ProjectNav({ project, user }: ProjectNavProps) {
   const board = routes.project(project.id);
   const within = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
-  const links = [
+  const access = projectAccess(project, user);
+  // 분류함은 업무를 고칠 수 있는 사람(서버의 프로젝트 WRITE)에게만 보이고, 서버가 거절하면 숨긴다.
+  const triageCount = useQuery({
+    ...triageQueries.count(project.id),
+    enabled: access.editable,
+  });
+  const triage = triageVisible(access.editable, triageCount.error);
+  const links: {
+    readonly href: string;
+    readonly label: string;
+    readonly active: boolean;
+    readonly badge?: number;
+  }[] = [
     { href: board, label: "보드", active: pathname === board },
     {
       href: routes.projectSprints(project.id),
       label: "스프린트",
       active: within(routes.projectSprints(project.id)),
     },
+    ...(triage
+      ? [
+          {
+            href: routes.projectTriage(project.id),
+            label: "분류함",
+            active: within(routes.projectTriage(project.id)),
+            badge: triageCount.data,
+          },
+        ]
+      : []),
     {
       href: routes.projectLinks(project.id),
       label: "링크",
@@ -39,7 +63,7 @@ export function ProjectNav({ project, user }: ProjectNavProps) {
       label: "화이트보드",
       active: within(routes.projectWhiteboards(project.id)),
     },
-    ...(projectAccess(project, user).manages
+    ...(access.manages
       ? [
           {
             href: routes.projectSettings(project.id),
@@ -54,7 +78,7 @@ export function ProjectNav({ project, user }: ProjectNavProps) {
       aria-label={`${project.name} 프로젝트 메뉴`}
       className="project-nav flex min-w-0 overflow-x-auto border-b"
     >
-      {links.map(({ href, label, active }) => (
+      {links.map(({ href, label, active, badge }) => (
         <Link
           key={href}
           href={href}
@@ -62,6 +86,12 @@ export function ProjectNav({ project, user }: ProjectNavProps) {
           className="ui-nav-link flex shrink-0 items-center border-b-2 border-transparent font-medium"
         >
           {label}
+          {!!badge && (
+            <span className="ui-badge badge-blue ml-1.5 tabular-nums">
+              <span className="sr-only">분류할 업무 </span>
+              {badge > 99 ? "99+" : badge}
+            </span>
+          )}
         </Link>
       ))}
     </nav>
