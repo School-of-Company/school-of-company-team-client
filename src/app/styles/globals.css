@@ -5197,3 +5197,15 @@ a.search-option:hover {
     max-height: none;
   }
 }
+
+/* 분류함: 줄 끝 빠른 정리 동작. 좁은 화면에서는 동작이 다음 줄로 내려간다. */
+.triage-list .plan-task {
+  flex-wrap: wrap;
+}
+.triage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
