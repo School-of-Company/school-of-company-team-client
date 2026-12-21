@@ -6,7 +6,8 @@
   color-scheme: light;
 
   /* Neutral scale (TDS grey). 1 white, 2 grey50, 3 grey100, 5 grey200, 6 grey300,
-     8 grey400, 9 grey500 (icons, 3:1), 10 grey600 (muted text, 4.6:1), 11 grey700, 12 grey900. */
+     8 grey400, 11 grey700, 12 grey900. 9 and 10 have more contrast than TDS grey500/600:
+     9 icons and input borders (3.8:1), 10 muted text (6.04:1). */
   --gray-1: #ffffff;
   --gray-2: #f9fafb;
   --gray-3: #f2f4f6;
