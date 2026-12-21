@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AxiosError, AxiosHeaders } from "axios";
-import { triageVisible, withoutTriageTask } from "./triage";
+import {
+  triageVisible,
+  withTriageTaskRestored,
+  withoutTriageTask,
+} from "./triage";
 import type { TriageItem, TriagePage } from "./types";
 
 const item = (id: string) =>
@@ -66,4 +70,39 @@ test("the triage tab hides when the server refuses the count", () => {
   assert.equal(triageVisible(true, rejected(404)), false);
   // 일시 오류는 권한 문제가 아니라 탭을 남긴다.
   assert.equal(triageVisible(true, rejected(500)), true);
+});
+
+const ids = (snapshot: { list: TriagePage | undefined }) =>
+  snapshot.list?.items.map((row) => row.task.id);
+
+test("a failed action restores only its own row at its old place", () => {
+  const before = { list, count: 3 };
+  // a 와 b 를 잇달아 정리했고 a 만 실패했다.
+  const afterA = withoutTriageTask(before, "a");
+  const afterB = withoutTriageTask(afterA, "b");
+  const restored = withTriageTaskRestored(afterB, before, "a");
+  assert.deepEqual(ids(restored), ["a", "c"]);
+  assert.equal(restored.list?.total, 2);
+  assert.equal(restored.count, 2);
+});
+
+test("a restored row goes before the first row that followed it", () => {
+  const before = { list, count: 3 };
+  const afterB = withoutTriageTask(before, "b");
+  assert.deepEqual(ids(withTriageTaskRestored(afterB, before, "b")), [
+    "a",
+    "b",
+    "c",
+  ]);
+  // 뒤따르던 줄이 모두 빠졌으면 맨 끝에 넣는다.
+  const afterBC = withoutTriageTask(afterB, "c");
+  assert.deepEqual(ids(withTriageTaskRestored(afterBC, before, "b")), [
+    "a",
+    "b",
+  ]);
+});
+
+test("restoring a row that is already back changes nothing", () => {
+  const current = { list, count: 3 };
+  assert.equal(withTriageTaskRestored(current, current, "a"), current);
 });

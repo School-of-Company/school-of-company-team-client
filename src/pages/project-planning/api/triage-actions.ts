@@ -5,6 +5,7 @@ import { sprintKeys } from "@/entities/sprint";
 import { taskKeys } from "@/entities/task";
 import {
   triageKeys,
+  withTriageTaskRestored,
   withoutTriageTask,
   type TriagePage,
   type TriageSnapshot,
@@ -21,7 +22,20 @@ export type TriageAction = {
 };
 
 /**
- * 분류함 한 줄 정리. 줄은 바로 빠지고(목록, 탭 개수), 실패하면 되돌린 뒤 알린다.
+ * 여러 단계 동작에서 앞 단계는 서버에 반영됐고 뒤 단계만 실패했다(예: 상태는 바꿨지만 분류 완료 실패).
+ * 줄을 옛 모습으로 되돌리지 않고 다시 받아 서버 상태 그대로 보인다.
+ */
+export class TriagePartlyDone extends Error {
+  constructor(
+    readonly failure: string,
+    override readonly cause: unknown,
+  ) {
+    super(failure);
+  }
+}
+
+/**
+ * 분류함 한 줄 정리. 줄은 바로 빠지고(목록, 탭 개수), 실패하면 그 줄만 되돌린 뒤 알린다.
  * 끝나면 분류함, 보드, Sprint를 서버 판정으로 다시 받는다.
  */
 export function useTriageAction(projectId: string) {
@@ -44,8 +58,25 @@ export function useTriageAction(projectId: string) {
       write(withoutTriageTask(previous, taskId));
       return previous;
     },
-    onError: (error, { failure }, previous) => {
-      if (previous) write(previous);
+    onError: (error, { taskId, failure }, previous) => {
+      if (error instanceof TriagePartlyDone) {
+        toast(
+          `${error.failure} ${normalizeApiError(error.cause).message}`,
+          "error",
+        );
+        return;
+      }
+      if (previous)
+        write(
+          withTriageTaskRestored(
+            {
+              list: client.getQueryData<TriagePage>(listKey),
+              count: client.getQueryData<number>(countKey),
+            },
+            previous,
+            taskId,
+          ),
+        );
       toast(`${failure} ${normalizeApiError(error).message}`, "error");
     },
     onSettled: () =>

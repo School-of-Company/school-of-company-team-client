@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { sprintApi, sprintQueries, type Sprint } from "@/entities/sprint";
 import {
@@ -28,7 +29,11 @@ import {
   ListSkeleton,
   StaleNotice,
 } from "@/shared/ui";
-import { useTriageAction, type TriageAction } from "../api/triage-actions";
+import {
+  TriagePartlyDone,
+  useTriageAction,
+  type TriageAction,
+} from "../api/triage-actions";
 import { ProjectFrame, type PlanningContext } from "./ProjectFrame";
 import { TaskRow } from "./TaskRow";
 
@@ -39,6 +44,8 @@ export function TriagePage({ projectId }: { readonly projectId: string }) {
       {(context) =>
         context.writes ? (
           <TriageList {...context} />
+        ) : context.project.archived ? (
+          <ErrorState title="아카이브된 프로젝트는 분류함을 쓸 수 없어요" />
         ) : (
           <ErrorState title="분류함은 업무를 고칠 수 있는 사람만 볼 수 있어요" />
         )
@@ -47,18 +54,39 @@ export function TriagePage({ projectId }: { readonly projectId: string }) {
   );
 }
 
-function TriageList({ project }: PlanningContext) {
+function TriageList({ project, manages }: PlanningContext) {
   const query = useQuery(triageQueries.list(project.id));
   const data = query.data;
-  const sprints = useQuery(sprintQueries.list(project.id));
+  // Sprint에 넣기는 프로젝트 ADMIN(PM, 헤드 어드민)만 할 수 있다(s4 D4-c). 참여자는 Sprint 목록도 받지 않는다.
+  const sprints = useQuery({
+    ...sprintQueries.list(project.id),
+    enabled: manages,
+  });
   const action = useTriageAction(project.id);
+  const list = useRef<HTMLUListElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // 줄을 정리하면 그 줄이 사라지므로 포커스를 같은 자리의 다음 줄(마지막이면 앞 줄, 없으면 제목)로 옮긴다.
+  const focusAt = useRef<number | null>(null);
+  const items = data?.items;
+  useEffect(() => {
+    const index = focusAt.current;
+    if (index === null || !items) return;
+    focusAt.current = null;
+    const rows = list.current?.querySelectorAll<HTMLElement>(
+      ":scope > li .plan-task-title a",
+    );
+    const target = rows?.length
+      ? rows[Math.min(index, rows.length - 1)]
+      : heading.current;
+    target?.focus();
+  }, [items]);
   const openSprints = (sprints.data ?? []).filter(
     (sprint) => sprint.status !== "CLOSED",
   );
 
   const head = (
     <div className="planning-section-head">
-      <h2 className="planning-subhead">
+      <h2 ref={heading} tabIndex={-1} className="planning-subhead">
         분류함
         {data && <span className="tabular-nums">{data.total}</span>}
         <InfoTip label="분류함 설명">
@@ -90,18 +118,26 @@ function TriageList({ project }: PlanningContext) {
     <section className="triage-list grid gap-3">
       {head}
       <StaleNotice query={query} />
+      {data.total > data.items.length && (
+        <p className="text-sm text-muted">
+          최신 {data.items.length}건만 보여요. 정리하면 다음 업무가 올라와요.
+        </p>
+      )}
       {data.items.length === 0 ? (
         <EmptyState title="분류할 업무가 없어요" />
       ) : (
-        <ul className="list">
-          {data.items.map((item) => (
+        <ul ref={list} className="list">
+          {data.items.map((item, index) => (
             <TriageRow
               key={item.task.id}
               item={item}
               projectId={project.id}
               members={project.members}
-              sprints={openSprints}
-              onAction={(next) => action.mutate(next)}
+              sprints={manages ? openSprints : []}
+              onAction={(next) => {
+                focusAt.current = index;
+                action.mutate(next);
+              }}
             />
           ))}
         </ul>
@@ -220,7 +256,12 @@ function TriageRow({
                   prevId: null,
                   nextId: null,
                 });
-                await triageApi.mark(projectId, task.id);
+                await triageApi.mark(projectId, task.id).catch((cause) => {
+                  throw new TriagePartlyDone(
+                    "상태는 바꿨지만 분류 완료로 두지 못했어요.",
+                    cause,
+                  );
+                });
               });
             }}
           />

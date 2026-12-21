@@ -1,7 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { BOARD_POLL_INTERVAL } from "@/shared/config";
+import { triageRefused } from "../model/triage";
 import type { TriagePage } from "../model/types";
+
+// 서버가 거절하면(403, 404) 폴링을 멈춘다. 다시 받아도 같은 응답이라 요청만 쌓인다.
+const poll = (query: { readonly state: { readonly error: unknown } }) =>
+  triageRefused(query.state.error) ? false : BOARD_POLL_INTERVAL;
 
 const base = (projectId: string) =>
   `/api/v1/projects/${encodeURIComponent(projectId)}/triage`;
@@ -37,14 +42,14 @@ export const triageQueries = {
     queryOptions({
       queryKey: triageKeys.list(projectId),
       queryFn: () => triageApi.list(projectId),
-      refetchInterval: BOARD_POLL_INTERVAL,
+      refetchInterval: poll,
       retry: false,
     }),
   count: (projectId: string) =>
     queryOptions({
       queryKey: triageKeys.count(projectId),
       queryFn: () => triageApi.count(projectId),
-      refetchInterval: BOARD_POLL_INTERVAL,
+      refetchInterval: poll,
       retry: false,
     }),
 };
