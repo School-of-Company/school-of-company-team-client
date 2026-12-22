@@ -225,8 +225,8 @@ function PolicyForm({ policy }: { readonly policy: AgentPolicy }) {
           허용 프로젝트
           <InfoTip label="허용 프로젝트 설명">
             <span className="block">
-              프로젝트를 지정하면 에이전트는 그 프로젝트만 봐요. 팀 공용 업무,
-              개인 업무, 장애와 운영 도구는 쓸 수 없어요.
+              프로젝트를 지정하면 에이전트는 그 프로젝트만 봐요. 팀 공용 업무와
+              개인 업무는 볼 수 없어요.
             </span>
             <span className="block">
               하나도 고르지 않으면 어떤 프로젝트도 볼 수 없어요.
@@ -291,8 +291,7 @@ function PolicyForm({ policy }: { readonly policy: AgentPolicy }) {
               화이트보드와 통계는 쓰기 도구가 없어 읽기까지만 열 수 있어요.
             </span>
             <span className="block">
-              댓글과 스프린트 업무 배정, 요구사항 업무 전환은 업무 영역도 읽기
-              이상이어야 써요.
+              댓글과 스프린트 업무 배정은 업무 영역도 읽기 이상이어야 써요.
             </span>
           </InfoTip>
         </div>

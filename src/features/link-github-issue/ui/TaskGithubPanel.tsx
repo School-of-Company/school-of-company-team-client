@@ -216,7 +216,10 @@ export function TaskGithubPanel({
       {suggestsDone(mergedPr, task.status) && (
         <div className="signal-suggest" role="status">
           <p className="min-w-0 text-sm">
-            연결된 PR이 merge됐어요. 업무 상태는 자동으로 바뀌지 않아요.
+            연결된 PR이 merge됐어요.{" "}
+            {task.scope === "PROJECT"
+              ? "업무를 닫는 PR이 기본 브랜치로 머지되면 완료로 옮겨요. 프로젝트 설정의 머지하면 완료가 켜져 있어야 해요."
+              : "프로젝트 업무가 아니라서 상태는 자동으로 바뀌지 않아요."}
           </p>
           {editable && onComplete ? (
             <Button

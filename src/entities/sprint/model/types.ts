@@ -287,12 +287,12 @@ const errors: Readonly<Record<string, string>> = {
   STALE_SPRINT_SCOPE:
     "그 사이 스프린트 업무가 바뀌었어요. 최신 목록을 보고 다시 시도하세요.",
   INVALID_CARRY_OVER_TARGET:
-    "이월 대상이 올바르지 않아요. 예정 스프린트 또는 사용 중인 버킷을 고르세요.",
+    "이월 대상이 올바르지 않아요. 예정 스프린트를 고르세요.",
   INVALID_PARAMETER: "요청 값이 올바르지 않아요.",
   SPRINT_REVIEW_NOT_FOUND: "저장된 결과 보고가 없어요. 먼저 저장하세요.",
   RETRO_ENTRY_NOT_FOUND: "이미 삭제된 회고 항목이에요.",
   RETRO_ENTRY_FORBIDDEN: "작성자만 고칠 수 있어요.",
-  INVALID_SCOPE: "프로젝트 업무만 스프린트, 마일스톤에 넣을 수 있어요.",
+  INVALID_SCOPE: "프로젝트 업무만 스프린트에 넣을 수 있어요.",
   TASK_NOT_FOUND: "업무를 찾을 수 없거나 볼 수 없어요.",
   PROJECT_FORBIDDEN: "이 작업을 할 권한이 없어요.",
   PROJECT_ARCHIVED: "아카이브된 프로젝트는 조회만 가능해요.",
