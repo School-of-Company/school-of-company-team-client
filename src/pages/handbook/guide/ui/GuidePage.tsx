@@ -70,7 +70,7 @@ function GuideContent() {
             <Link href={routes.culture} className="underline">
               팀 문화
             </Link>
-            에 있습니다.
+            에 있어요.
           </>
         }
       />

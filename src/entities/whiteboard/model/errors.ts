@@ -24,10 +24,8 @@ const messages: Readonly<Record<string, string>> = {
     "팀 템플릿은 50개까지예요. 쓰지 않는 템플릿을 지운 뒤 다시 저장하세요.",
   WHITEBOARD_LINK_NOT_FOUND: "연결이 이미 지워졌어요.",
   WHITEBOARD_LINK_DUPLICATE: "이미 연결된 대상이에요.",
-  WHITEBOARD_LINK_LIMIT:
-    "화이트보드 하나에 업무와 문서를 합쳐 50개까지 연결할 수 있어요.",
+  WHITEBOARD_LINK_LIMIT: "화이트보드 하나에 업무를 50개까지 연결할 수 있어요.",
   TASK_NOT_FOUND: "업무가 없거나 볼 권한이 없어요.",
-  KNOWLEDGE_NOT_FOUND: "문서가 없거나 볼 권한이 없어요.",
   ACCESS_DENIED: "이 작업을 할 권한이 없어요.",
   WHITEBOARD_REVISION_NOT_FOUND: "변경 이력을 찾을 수 없어요.",
   WHITEBOARD_COMMENT_NOT_FOUND: "댓글이 이미 지워졌어요.",
